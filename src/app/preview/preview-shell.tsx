@@ -1,0 +1,485 @@
+"use client";
+
+import { ArrowUpRight, CalendarHeart, ChevronLeft, ChevronRight, Download, Megaphone, Play, X } from "lucide-react";
+import Link from "next/link";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
+import type { Polaroid, Post, ProfileFact } from "@/lib/types";
+
+export type TimelineItem = {
+  id: string;
+  kind: string;
+  side: "stage" | "off" | "press" | "elfort";
+  title: string;
+  date: string;
+  href?: string;
+  image?: string;
+};
+
+type Featured = { title: string; url: string; date: string; category: string; image?: string } | null;
+
+/* ------------------------------------------------------------------ looks */
+
+const LOOKS = [
+  { id: "editorial", name: "A · Editorial", hint: "magazine type, red-pink accent, photocards" },
+  { id: "soft", name: "B · Soft bunny", hint: "pastel, round, friendly" },
+  { id: "stage", name: "C · Stage night", hint: "dark, bold red, concert feel" },
+] as const;
+type Look = (typeof LOOKS)[number]["id"];
+
+const LOOK_KEY = "pv-look";
+const lookListeners = new Set<() => void>();
+function subscribeLook(cb: () => void) {
+  lookListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    lookListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function readLook(): Look {
+  const v = localStorage.getItem(LOOK_KEY);
+  return LOOKS.some((l) => l.id === v) ? (v as Look) : "editorial";
+}
+function writeLook(l: Look) {
+  localStorage.setItem(LOOK_KEY, l);
+  lookListeners.forEach((f) => f());
+}
+
+/* ------------------------------------------------------------------ dates */
+
+const noop = () => () => {};
+const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const formatDate = (iso: string) => fmt.format(new Date(iso));
+
+/** "days|age" until her next birthday (April 18, 2009), in the visitor's own day. */
+function birthdaySnapshot() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(today.getFullYear(), 3, 18);
+  if (next < today) next = new Date(today.getFullYear() + 1, 3, 18);
+  const days = Math.round((next.getTime() - today.getTime()) / 86_400_000);
+  return `${days}|${next.getFullYear() - 2009}`;
+}
+function todaySnapshot() {
+  const d = new Date();
+  return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}|${d.getFullYear()}`;
+}
+
+/* ------------------------------------------------------------------ shell */
+
+export function PreviewShell({
+  featured,
+  photos,
+  timeline,
+  profile,
+  notice,
+  counts,
+}: {
+  featured: Featured;
+  photos: Polaroid[];
+  timeline: TimelineItem[];
+  profile: ProfileFact[];
+  notice: Post | null;
+  counts: { clips: number; photos: number; posts: number; press: number };
+}) {
+  const look = useSyncExternalStore(subscribeLook, readLook, () => "editorial" as Look);
+
+  return (
+    <div data-look={look} className="pv min-h-dvh pb-28">
+      <header className="pv-container flex items-center justify-between gap-4 py-5">
+        <Link href="/preview" className="pv-wordmark">
+          elisia<span>archive</span>
+        </Link>
+        <nav aria-label="Preview sections" className="flex gap-1 text-sm">
+          {[
+            ["#timeline", "Timeline"],
+            ["#moments", "Moments"],
+            ["#now", "ELFORT"],
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="pv-navlink">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </header>
+
+      <main>
+        <Bento featured={featured} photo={photos[0]} profile={profile} notice={notice} counts={counts} timeline={timeline} />
+        <Moments photos={photos} />
+        <Timeline items={timeline} />
+      </main>
+
+      <LookSwitcher look={look} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ bento */
+
+function Bento({
+  featured,
+  photo,
+  profile,
+  notice,
+  counts,
+  timeline,
+}: {
+  featured: Featured;
+  photo?: Polaroid;
+  profile: ProfileFact[];
+  notice: Post | null;
+  counts: { clips: number; photos: number; posts: number; press: number };
+  timeline: TimelineItem[];
+}) {
+  const birthday = useSyncExternalStore(noop, birthdaySnapshot, () => null);
+  const today = useSyncExternalStore(noop, todaySnapshot, () => null);
+  const [days, age] = birthday?.split("|") ?? [];
+  const [md, year] = today?.split("|") ?? [];
+  const onThisDay = md ? timeline.find((i) => i.date.slice(5, 10) === md && i.date.slice(0, 4) !== year) : undefined;
+
+  return (
+    <section id="now" aria-label="Now" className="pv-container">
+      <p className="pv-kicker mb-3">hi elforts! · today in the archive</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-[minmax(11rem,auto)_minmax(11rem,auto)_auto]">
+        {/* Featured clip */}
+        <a
+          href={featured?.url ?? "#timeline"}
+          target={featured ? "_blank" : undefined}
+          rel="noopener noreferrer"
+          className="pv-tile pv-feature group relative isolate min-h-[22rem] overflow-hidden sm:col-span-2 lg:row-span-2"
+        >
+          {featured?.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={featured.image} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-700 group-hover:scale-105" />
+          )}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/45 to-black/5" />
+          <div className="mt-auto p-5 text-white sm:p-7">
+            <p className="pv-kicker !text-white/80">
+              featured · {featured?.category} {featured && `· ${formatDate(featured.date)}`}
+            </p>
+            <h1 className="pv-display mt-2 text-4xl sm:text-5xl">{featured?.title ?? "elisia archive"}</h1>
+            <span className="pv-button mt-5">
+              <Play className="size-4 fill-current" /> Watch
+            </span>
+          </div>
+        </a>
+
+        {/* Latest photocard */}
+        <div className="pv-tile flex flex-col gap-3 p-4 lg:row-span-2">
+          <p className="pv-kicker">latest photocard</p>
+          {photo ? (
+            <a href="#moments" className="mx-auto w-full max-w-60">
+              <Photocard photo={photo} />
+            </a>
+          ) : (
+            <p className="pv-muted">No photos yet.</p>
+          )}
+          {photo && <p className="pv-muted text-center text-sm">{photo.caption}</p>}
+        </div>
+
+        {/* Birthday countdown */}
+        <div className="pv-tile pv-accent-tile flex flex-col justify-between p-5">
+          <p className="pv-kicker !text-current/80 flex items-center gap-1.5">
+            <CalendarHeart className="size-4" /> bunny&apos;s birthday
+          </p>
+          <div>
+            <p className="pv-display text-6xl tabular-nums">{days ?? "–"}</p>
+            <p className="text-sm opacity-90">{days === "0" ? "is today! 🎂" : `days until she turns ${age ?? ""} · Apr 18`}</p>
+          </div>
+        </div>
+
+        {/* On this day */}
+        <div className="pv-tile flex flex-col justify-between p-5">
+          <p className="pv-kicker">on this day</p>
+          {onThisDay ? (
+            <a href={onThisDay.href} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              <span className="pv-muted text-xs">{onThisDay.date.slice(0, 4)} · {onThisDay.kind}</span>
+              <span className="pv-display mt-1 block text-xl">{onThisDay.title}</span>
+            </a>
+          ) : (
+            <p className="pv-muted text-sm">Nothing archived for today&apos;s date yet. Fills in as the archive grows.</p>
+          )}
+        </div>
+
+        {/* Profile as an ID card */}
+        <div className="pv-tile p-5 sm:col-span-2">
+          <p className="pv-kicker mb-3">profile</p>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+            {profile.slice(0, 6).map((f) => (
+              <div key={f.label}>
+                <dt className="pv-muted text-xs">{f.label}</dt>
+                <dd className="font-medium">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        {/* ELFORT notice */}
+        <div className="pv-tile flex flex-col gap-2 p-5">
+          <p className="pv-kicker flex items-center gap-1.5">
+            <Megaphone className="size-4" /> ELFORT notice
+          </p>
+          {notice ? (
+            <>
+              <p className="pv-display text-xl">{notice.title}</p>
+              <p className="pv-muted line-clamp-3 text-sm">{notice.body}</p>
+            </>
+          ) : (
+            <p className="pv-muted text-sm">No notices.</p>
+          )}
+        </div>
+
+        {/* Archive counts */}
+        <div className="pv-tile grid grid-cols-2 gap-3 p-5">
+          {(
+            [
+              ["clips", counts.clips],
+              ["photos", counts.photos],
+              ["posts", counts.posts],
+              ["press", counts.press],
+            ] as const
+          ).map(([label, n]) => (
+            <div key={label}>
+              <p className="pv-display text-3xl tabular-nums">{n}</p>
+              <p className="pv-muted text-xs">{label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ photocards */
+
+/** A photo as a collectible card; the holographic sheen follows the pointer. */
+function Photocard({ photo }: { photo: Polaroid }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      ref={ref}
+      className="pc"
+      onPointerMove={(e) => {
+        const el = ref.current;
+        if (!el || e.pointerType !== "mouse") return;
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        el.style.setProperty("--mx", `${x * 100}%`);
+        el.style.setProperty("--my", `${y * 100}%`);
+        el.style.setProperty("--rx", `${(x - 0.5) * 14}deg`);
+        el.style.setProperty("--ry", `${(0.5 - y) * 14}deg`);
+      }}
+      onPointerLeave={() => {
+        const el = ref.current;
+        if (!el) return;
+        el.style.removeProperty("--rx");
+        el.style.removeProperty("--ry");
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.imageUrl} alt={photo.caption} loading="lazy" />
+      <span className="pc-tag">elisia · {photo.date.slice(0, 4)}</span>
+    </div>
+  );
+}
+
+function Moments({ photos }: { photos: Polaroid[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const photo = open === null ? null : photos[open];
+  const closeBtn = useRef<HTMLButtonElement>(null);
+
+  const show = (i: number | null) => startTransition(() => setOpen(i));
+  const step = (d: number) => setOpen((i) => (i === null ? i : (i + d + photos.length) % photos.length));
+
+  useEffect(() => {
+    if (open === null) return;
+    closeBtn.current?.focus();
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") startTransition(() => setOpen(null));
+      if (e.key === "ArrowRight") setOpen((i) => (i === null ? i : (i + 1) % photos.length));
+      if (e.key === "ArrowLeft") setOpen((i) => (i === null ? i : (i - 1 + photos.length) % photos.length));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, photos.length]);
+
+  if (!photos.length) return null;
+
+  return (
+    <section id="moments" className="pv-container scroll-mt-6 pt-16">
+      <SectionTitle kicker="photocards" title="Moments" />
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {photos.map((p, i) => (
+          <li key={p.id} className="pv-reveal">
+            <button type="button" onClick={() => show(i)} aria-label={`Open ${p.caption}`} className="block w-full cursor-zoom-in text-left">
+              {open === i ? (
+                <div className="pc pc-placeholder" />
+              ) : (
+                <ViewTransition name={`pc-${p.id}`} share="morph" default="none">
+                  <Photocard photo={p} />
+                </ViewTransition>
+              )}
+              <span className="pv-muted mt-2 block truncate text-sm">{p.caption}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {photo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={photo.caption}
+          className="pv-viewer fixed inset-0 z-50 flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && show(null)}
+        >
+          <div className="flex max-h-full w-full max-w-md flex-col gap-3">
+            <ViewTransition name={`pc-${photo.id}`} share="morph" default="none">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo.imageUrl}
+                alt={photo.caption}
+                width={photo.width}
+                height={photo.height}
+                className="pv-viewer-img mx-auto max-h-[68dvh] w-auto max-w-full object-contain"
+              />
+            </ViewTransition>
+            <div className="flex items-start gap-3 text-white">
+              <div className="min-w-0 flex-1">
+                <p className="pv-display text-2xl">{photo.caption}</p>
+                <p className="text-xs text-white/70">
+                  {photo.credit} · {formatDate(photo.date)}
+                </p>
+              </div>
+              <button ref={closeBtn} type="button" onClick={() => show(null)} aria-label="Close" className="pv-round">
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {photos.length > 1 && (
+                <>
+                  <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="pv-round">
+                    <ChevronLeft className="size-5" />
+                  </button>
+                  <button type="button" onClick={() => step(1)} aria-label="Next photo" className="pv-round">
+                    <ChevronRight className="size-5" />
+                  </button>
+                </>
+              )}
+              {(photo.originalUrl || photo.imageUrl) && (
+                <a href={photo.originalUrl ?? photo.imageUrl} target="_blank" rel="noopener noreferrer" className="pv-button ml-auto">
+                  <Download className="size-4" /> HD
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ timeline */
+
+const FILTERS = [
+  { id: "all", label: "Everything" },
+  { id: "stage", label: "On stage" },
+  { id: "off", label: "Off stage" },
+  { id: "press", label: "Press" },
+  { id: "elfort", label: "ELFORT" },
+] as const;
+
+function Timeline({ items }: { items: TimelineItem[] }) {
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const shown = (filter === "all" ? items : items.filter((i) => i.side === filter)).slice(0, 24);
+
+  return (
+    <section id="timeline" className="pv-container scroll-mt-6 pt-16">
+      <SectionTitle kicker="every moment, in order" title="Timeline" />
+      <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Filter the timeline">
+        {FILTERS.map((f) => (
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className="pv-chip">
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <ol className="pv-line">
+        {shown.map((item, i) => {
+          const year = item.date.slice(0, 4);
+          const newYear = i === 0 || shown[i - 1].date.slice(0, 4) !== year;
+          return (
+            <li key={item.id}>
+              {newYear && <p className="pv-year pv-display">{year}</p>}
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pv-entry pv-reveal group"
+              >
+                <span className="pv-dot" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="pv-muted text-xs">
+                    {formatDate(item.date)} · <span className="pv-kind">{item.kind}</span>
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 font-medium group-hover:underline">
+                    {item.title} {item.href && <ArrowUpRight className="inline size-3.5" />}
+                  </p>
+                </div>
+                {item.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.image} alt="" loading="lazy" className="pv-thumb" />
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      {shown.length === 0 && <p className="pv-muted">Nothing here yet.</p>}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ bits */
+
+function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
+  return (
+    <div className="mb-6">
+      <p className="pv-kicker">{kicker}</p>
+      <h2 className="pv-display mt-1 text-5xl sm:text-6xl">{title}</h2>
+    </div>
+  );
+}
+
+function LookSwitcher({ look }: { look: Look }) {
+  const current = LOOKS.find((l) => l.id === look)!;
+  return (
+    <div className="pv-switcher fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(96vw,34rem)] rounded-2xl p-2 shadow-2xl">
+      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Design look">
+        {LOOKS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="radio"
+            aria-checked={look === l.id}
+            onClick={() => writeLook(l.id)}
+            className="rounded-xl px-2 py-2 text-xs font-semibold sm:text-sm"
+          >
+            {l.name}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 px-2 text-center text-[11px] opacity-70">
+        preview · {current.hint} ·{" "}
+        <Link href="/" className="underline">
+          live site
+        </Link>
+      </p>
+    </div>
+  );
+}

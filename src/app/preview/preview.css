@@ -1,0 +1,345 @@
+/* Redesign preview: three looks over the same markup. Each look only sets
+   variables; the layout and components are shared. */
+
+.pv {
+  --pv-radius: 6px;
+  --pv-card-radius: 10px;
+  background: var(--pv-bg);
+  color: var(--pv-fg);
+  font-family: var(--pv-body), system-ui, sans-serif;
+}
+
+/* A · Editorial: near-white paper, black type, one red-pink accent. */
+.pv[data-look="editorial"] {
+  color-scheme: light;
+  --pv-bg: oklch(0.982 0.005 20);
+  --pv-fg: oklch(0.17 0.01 20);
+  --pv-muted: oklch(0.46 0.012 20);
+  --pv-line: oklch(0.88 0.01 20);
+  --pv-tile: oklch(0.997 0.002 20);
+  --pv-tile-2: oklch(0.94 0.01 20);
+  --pv-accent: oklch(0.55 0.21 12);
+  --pv-accent-2: oklch(0.74 0.15 355);
+  --pv-accent-fg: oklch(0.99 0 0);
+  --pv-display: var(--pv-editorial);
+  --pv-body: var(--pv-sans);
+  --pv-display-weight: 400;
+  --pv-display-case: none;
+  --pv-display-tracking: -0.02em;
+  --pv-radius: 4px;
+  --pv-card-radius: 8px;
+  --pv-tile-border: 1px solid var(--pv-line);
+  --pv-tile-shadow: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+}
+.pv[data-look="editorial"] .pv-display { font-style: italic; }
+
+/* B · Soft bunny: pastel pink, round shapes, friendly type. */
+.pv[data-look="soft"] {
+  color-scheme: light;
+  --pv-bg: oklch(0.965 0.03 355);
+  --pv-fg: oklch(0.27 0.05 355);
+  --pv-muted: oklch(0.5 0.05 355);
+  --pv-line: oklch(0.88 0.06 355);
+  --pv-tile: oklch(0.995 0.008 355);
+  --pv-tile-2: oklch(0.93 0.045 320);
+  --pv-accent: oklch(0.6 0.17 355);
+  --pv-accent-2: oklch(0.8 0.1 300);
+  --pv-accent-fg: oklch(0.99 0 0);
+  --pv-display: var(--pv-soft);
+  --pv-body: var(--pv-soft);
+  --pv-display-weight: 600;
+  --pv-display-case: none;
+  --pv-display-tracking: -0.01em;
+  --pv-radius: 28px;
+  --pv-card-radius: 18px;
+  --pv-tile-border: 0;
+  --pv-tile-shadow: 0 2px 4px oklch(0.5 0.1 355 / 0.06), 0 12px 32px oklch(0.5 0.12 355 / 0.1);
+}
+
+/* C · Stage night: black stage, red light, loud type. */
+.pv[data-look="stage"] {
+  color-scheme: dark;
+  --pv-bg: oklch(0.13 0.012 15);
+  --pv-fg: oklch(0.96 0.008 15);
+  --pv-muted: oklch(0.72 0.02 15);
+  --pv-line: oklch(0.3 0.03 15);
+  --pv-tile: oklch(0.18 0.018 15);
+  --pv-tile-2: oklch(0.24 0.03 15);
+  --pv-accent: oklch(0.63 0.235 22);
+  --pv-accent-2: oklch(0.72 0.19 355);
+  --pv-accent-fg: oklch(0.14 0.02 20);
+  --pv-display: var(--pv-stage);
+  --pv-body: var(--pv-sans);
+  --pv-display-weight: 800;
+  --pv-display-case: uppercase;
+  --pv-display-tracking: -0.035em;
+  --pv-radius: 10px;
+  --pv-card-radius: 12px;
+  --pv-tile-border: 1px solid var(--pv-line);
+  --pv-tile-shadow: none;
+  background-image:
+    radial-gradient(50rem 28rem at 15% -10%, oklch(0.63 0.235 22 / 0.22), transparent 60%),
+    radial-gradient(40rem 24rem at 100% 10%, oklch(0.72 0.19 355 / 0.12), transparent 60%);
+  background-repeat: no-repeat;
+}
+.pv[data-look="stage"] .pv-tile:hover { border-color: oklch(0.63 0.235 22 / 0.6); }
+
+/* ------------------------------------------------------------------ type + layout */
+
+.pv-container { width: min(100% - 2rem, 76rem); margin-inline: auto; }
+
+.pv-display {
+  font-family: var(--pv-display), serif;
+  font-weight: var(--pv-display-weight);
+  text-transform: var(--pv-display-case);
+  letter-spacing: var(--pv-display-tracking);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.pv-kicker {
+  color: var(--pv-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.pv[data-look="stage"] .pv-kicker { color: var(--pv-accent-2); }
+.pv-muted { color: var(--pv-muted); }
+
+.pv-wordmark {
+  font-family: var(--pv-display), serif;
+  font-weight: var(--pv-display-weight);
+  text-transform: var(--pv-display-case);
+  letter-spacing: var(--pv-display-tracking);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.pv[data-look="editorial"] .pv-wordmark { font-style: italic; }
+.pv-wordmark span {
+  margin-left: 0.35em;
+  font-family: var(--pv-body), sans-serif;
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--pv-accent);
+}
+.pv-navlink { padding: 0.4rem 0.5rem; border-radius: 999px; color: var(--pv-muted); white-space: nowrap; }
+@media (max-width: 30rem) {
+  .pv-wordmark { font-size: 1.5rem; }
+  .pv-wordmark span { display: none; }
+  .pv-navlink { padding-inline: 0.4rem; font-size: 0.8rem; }
+}
+.pv-navlink:hover { color: var(--pv-fg); background: var(--pv-tile-2); }
+
+.pv-tile {
+  display: flex;
+  flex-direction: column;
+  background: var(--pv-tile);
+  border: var(--pv-tile-border);
+  border-radius: var(--pv-radius);
+  box-shadow: var(--pv-tile-shadow);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.pv-feature { background: oklch(0.2 0.02 15); border: 0; }
+.pv-accent-tile {
+  background: var(--pv-accent);
+  color: var(--pv-accent-fg);
+  border: 0;
+}
+.pv[data-look="soft"] .pv-accent-tile {
+  background: linear-gradient(140deg, var(--pv-accent), var(--pv-accent-2));
+}
+
+.pv-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: var(--pv-radius);
+  background: var(--pv-accent);
+  color: var(--pv-accent-fg);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.pv[data-look="soft"] .pv-button { border-radius: 999px; }
+.pv-round {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: white;
+  background: oklch(1 0 0 / 0.14);
+}
+.pv-round:hover { background: oklch(1 0 0 / 0.26); }
+
+.pv-chip {
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--pv-line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--pv-muted);
+}
+.pv-chip[aria-pressed="true"] {
+  background: var(--pv-fg);
+  border-color: var(--pv-fg);
+  color: var(--pv-bg);
+}
+
+/* ------------------------------------------------------------------ photocards */
+
+.pc {
+  position: relative;
+  aspect-ratio: 55 / 85; /* real photocard proportions */
+  overflow: hidden;
+  border-radius: var(--pv-card-radius);
+  background: var(--pv-tile-2);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.12), 0 10px 24px oklch(0 0 0 / 0.14);
+  transform: perspective(800px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pc:hover { transition-duration: 0.08s; }
+.pc img { width: 100%; height: 100%; object-fit: cover; }
+.pc-placeholder { box-shadow: none; opacity: 0.4; }
+
+/* Holographic foil: a rainbow band that slides with the pointer. */
+.pc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), oklch(1 0 0 / 0.45), transparent 45%),
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      oklch(0.86 0.14 350 / 0.6) 34%,
+      oklch(0.9 0.12 210 / 0.55) 44%,
+      oklch(0.93 0.14 110 / 0.5) 54%,
+      oklch(0.86 0.14 300 / 0.6) 64%,
+      transparent 80%
+    );
+  background-size: 100% 100%, 260% 260%;
+  background-position: center, var(--mx, 50%) var(--my, 50%);
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.pc:hover::after { opacity: 0.38; }
+/* Touch screens have no hover: let the foil drift on its own, gently. */
+@media (hover: none) {
+  .pc::after { opacity: 0.22; animation: pc-drift 7s ease-in-out infinite alternate; }
+}
+@keyframes pc-drift {
+  from { background-position: center, 0% 0%; }
+  to { background-position: center, 100% 100%; }
+}
+
+.pc-tag {
+  position: absolute;
+  left: 0.55rem;
+  bottom: 0.5rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: oklch(0 0 0 / 0.45);
+  color: white;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+/* Soft look: white photocard border, like a printed card. */
+.pv[data-look="soft"] .pc { border: 6px solid white; }
+/* Stage look: a red rim light. */
+.pv[data-look="stage"] .pc { box-shadow: 0 0 0 1px oklch(0.63 0.235 22 / 0.5), 0 12px 30px oklch(0.63 0.235 22 / 0.18); }
+
+.pv-viewer {
+  background: oklch(0.1 0.01 15 / 0.88);
+  backdrop-filter: blur(8px);
+}
+.pv-viewer-img { border-radius: var(--pv-card-radius); }
+
+/* Shared-element morph from card to viewer. */
+::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-image-pair(.morph) { animation-name: pv-via-blur; }
+@keyframes pv-via-blur { 30% { filter: blur(3px); } }
+
+/* ------------------------------------------------------------------ timeline */
+
+.pv-line { position: relative; padding-left: 1.6rem; }
+.pv-line::before {
+  content: "";
+  position: absolute;
+  left: 0.42rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  background: linear-gradient(var(--pv-accent), var(--pv-accent-2) 40%, var(--pv-line));
+  border-radius: 2px;
+}
+.pv-year { margin: 1.6rem 0 0.6rem -1.6rem; font-size: 2.6rem; color: var(--pv-accent); }
+.pv-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  padding: 0.85rem 1rem;
+  background: var(--pv-tile);
+  border: var(--pv-tile-border);
+  border-radius: var(--pv-radius);
+  box-shadow: var(--pv-tile-shadow);
+}
+.pv[data-look="soft"] .pv-entry { border-radius: 20px; }
+.pv-dot {
+  position: absolute;
+  left: -1.48rem;
+  top: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  translate: 0 -50%;
+  border-radius: 999px;
+  background: var(--pv-bg);
+  border: 2px solid var(--pv-accent);
+}
+.pv-kind { color: var(--pv-accent); font-weight: 700; }
+.pv-thumb {
+  width: 4.5rem;
+  height: 3.2rem;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: calc(var(--pv-radius) * 0.6);
+}
+
+/* Reveal on scroll, in CSS only (no JS). Browsers without scroll timelines
+   simply show everything. */
+@supports (animation-timeline: view()) {
+  .pv-reveal {
+    animation: pv-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 22%;
+  }
+}
+@keyframes pv-rise {
+  from { opacity: 0; translate: 0 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-reveal, .pc::after { animation: none !important; }
+  .pc { transform: none !important; }
+}
+
+/* ------------------------------------------------------------------ switcher */
+
+.pv-switcher {
+  background: oklch(0.16 0.01 15 / 0.92);
+  color: white;
+  backdrop-filter: blur(12px);
+}
+.pv-switcher [role="radio"] { color: oklch(1 0 0 / 0.75); }
+.pv-switcher [role="radio"][aria-checked="true"] { background: white; color: oklch(0.16 0.01 15); }
