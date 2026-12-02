@@ -21,6 +21,8 @@
   background: var(--pv-bg);
   color: var(--pv-fg);
   font-family: var(--pv-body), system-ui, sans-serif;
+  /* Decorative overhang (tilted deck cards) never makes the page scroll sideways. */
+  overflow-x: clip;
 }
 
 /* 1 · Bento board: editorial italic serif titles. */
@@ -189,6 +191,133 @@
 .pv-wall { columns: 2 9rem; column-gap: 0.75rem; }
 @media (min-width: 64rem) { .pv-wall { columns: 4 14rem; column-gap: 1.1rem; } }
 .pv-wall-card { break-inside: avoid; margin-bottom: 1.1rem; }
+
+/* ------------------------------------------------------------------ shared bits for 6–8 */
+
+.pv-round-line {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--pv-line);
+  border-radius: 999px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.pv-round-line:hover { border-color: var(--pv-accent); color: var(--pv-accent); }
+
+/* ------------------------------------------------------------------ 6 · calendar */
+
+.pv[data-look="calendar"] {
+  --pv-display: var(--pv-editorial);
+  --pv-display-weight: 400;
+  --pv-display-tracking: -0.015em;
+  --pv-radius: 14px;
+}
+.pv-day {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--pv-tile);
+  border: 1px solid var(--pv-line);
+  color: var(--pv-muted);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.pv-day.has { color: white; border-color: transparent; background: var(--pv-tile-2); }
+.pv-day.has:not(:has(img)) { color: var(--pv-fg); }
+.pv-day img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pv-day.has:has(img)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, oklch(0 0 0 / 0.55), transparent 60%);
+}
+.pv-day:hover { transform: translateY(-2px); }
+.pv-day[aria-pressed="true"] { outline: 2px solid var(--pv-accent); outline-offset: 2px; }
+.pv-day.today .pv-day-num { background: var(--pv-fg); color: var(--pv-bg); }
+.pv-day-num {
+  position: absolute;
+  z-index: 1;
+  left: 0.35rem;
+  bottom: 0.3rem;
+  min-width: 1.4rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4rem;
+}
+.pv-day-count {
+  position: absolute;
+  z-index: 1;
+  top: 0.3rem;
+  right: 0.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--pv-bg);
+  color: var(--pv-fg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+}
+.pv-day-bday { position: absolute; z-index: 1; top: 0.35rem; left: 0.35rem; color: var(--pv-accent); }
+.pv-chip[aria-pressed="true"] { background: var(--pv-fg); border-color: var(--pv-fg); color: var(--pv-bg); }
+
+/* ------------------------------------------------------------------ 7 · deck */
+
+.pv[data-look="deck"] {
+  --pv-display: var(--pv-stage);
+  --pv-display-weight: 700;
+  --pv-display-tracking: -0.035em;
+  --pv-card-radius: 22px;
+}
+.pv-deck-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--pv-card-radius);
+  background: var(--pv-tile-2);
+  box-shadow: 0 2px 6px oklch(0 0 0 / 0.08), 0 24px 50px oklch(0 0 0 / 0.16);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pv-deck-card img { width: 100%; height: 100%; object-fit: cover; }
+.pv-deck-card[data-depth="1"] { transform: translate(6%, 3%) rotate(4deg) scale(0.95); opacity: 0.9; }
+.pv-deck-card[data-depth="2"] { transform: translate(-5%, 5%) rotate(-5deg) scale(0.9); opacity: 0.7; }
+.pv-deck-front { z-index: 2; animation: pv-deal 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes pv-deal {
+  from { transform: translate(8%, 4%) rotate(5deg) scale(0.95); opacity: 0.6; }
+}
+.pv-deck-thumb {
+  flex: 0 0 3.5rem;
+  height: 4.6rem;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--pv-tile-2);
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.pv-deck-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pv-deck-thumb[aria-current="true"] { opacity: 1; outline: 2px solid var(--pv-accent); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ 8 · chat */
+
+.pv[data-look="chat"] {
+  --pv-display: var(--pv-sans);
+  --pv-display-weight: 600;
+  --pv-display-tracking: -0.02em;
+  --pv-radius: 24px;
+}
+.pv-bubble {
+  max-width: min(78%, 26rem);
+  padding: 0.55rem 0.8rem 0.65rem;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--pv-tile-2);
+}
+.pv-bubble.mine {
+  border-radius: 18px 18px 6px 18px;
+  background: color-mix(in oklch, var(--pv-accent) 16%, var(--pv-tile));
+}
+.pv-bubble-from { font-size: 0.7rem; font-weight: 600; color: var(--pv-accent); }
 
 .pv-tab {
   padding: 0.55rem 0.25rem;

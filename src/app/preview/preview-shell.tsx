@@ -29,6 +29,9 @@ const LOOKS = [
   { id: "profile", name: "3 · Profile", hint: "profile panel beside the content, with app-style tabs" },
   { id: "index", name: "4 · Index", hint: "minimal list of everything; hover a row to see its photo" },
   { id: "stories", name: "5 · Stories", hint: "story circles as filters over a wall of cards" },
+  { id: "calendar", name: "6 · Calendar", hint: "a month calendar: tap a day to see what happened" },
+  { id: "deck", name: "7 · Deck", hint: "one card at a time: swipe through the stack" },
+  { id: "chat", name: "8 · Chat", hint: "the archive as a fan chat: her posts arrive as messages" },
 ] as const;
 type Look = (typeof LOOKS)[number]["id"];
 
@@ -97,6 +100,9 @@ export function PreviewShell({
       {look === "profile" && <ProfileApp {...props} />}
       {look === "index" && <IndexLayout {...props} />}
       {look === "stories" && <StoriesWall {...props} />}
+      {look === "calendar" && <CalendarLayout {...props} />}
+      {look === "deck" && <DeckLayout {...props} />}
+      {look === "chat" && <ChatLayout {...props} />}
       {look === "bento" && (
         <>
           <header className="pv-container flex items-center justify-between gap-3 py-5">
@@ -1056,10 +1062,362 @@ function StoriesWall({
   );
 }
 
-function LatestList({ items }: { items: TimelineItem[] }) {
+/* ------------------------------------------------------------------ 6 · calendar */
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const shiftMonth = (ym: string, d: number) => {
+  const [y, m] = ym.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + d, 1));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+
+function CalendarLayout({ featured, timeline }: { featured: Featured; timeline: TimelineItem[] }) {
+  const latest = timeline[0]?.date.slice(0, 10) ?? "2026-01-01";
+  const [month, setMonth] = useState(latest.slice(0, 7));
+  const [day, setDay] = useState<string | null>(latest);
+  const today = useSyncExternalStore(noop, todaySnapshot, () => null);
+  const birthday = useSyncExternalStore(noop, birthdaySnapshot, () => null);
+  const [days] = birthday?.split("|") ?? [];
+
+  const byDay = new Map<string, TimelineItem[]>();
+  for (const i of timeline) {
+    const k = i.date.slice(0, 10);
+    byDay.set(k, [...(byDay.get(k) ?? []), i]);
+  }
+  const monthCounts = new Map<string, number>();
+  for (const i of timeline) monthCounts.set(i.date.slice(0, 7), (monthCounts.get(i.date.slice(0, 7)) ?? 0) + 1);
+
+  const [y, m] = month.split("-").map(Number);
+  const lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, d) => d + 1)] as (number | null)[];
+  const todayKey = today ? `${today.split("|")[1]}-${today.split("|")[0]}` : null;
+  const selected = day && day.startsWith(month) ? byDay.get(day) ?? [] : timeline.filter((i) => i.date.startsWith(month));
+
+  const go = (d: number) => {
+    setMonth((cur) => shiftMonth(cur, d));
+    setDay(null);
+  };
+
+  return (
+    <>
+      <header className="pv-container flex items-center justify-between gap-3 py-5">
+        <span className="pv-wordmark">
+          elisia<span>calendar</span>
+        </span>
+        <ThemePicker />
+      </header>
+
+      <div className="pv-container grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <section aria-label="Calendar" className="min-w-0">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="pv-kicker">{days ? `${days} days to her birthday` : "her birthday · April 18"}</p>
+              <h1 className="pv-display mt-1 text-5xl sm:text-6xl">
+                {MONTHS[m - 1]} <span className="pv-muted">{y}</span>
+              </h1>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => go(-1)} aria-label="Previous month" className="pv-round-line">
+                <ChevronLeft className="size-5" />
+              </button>
+              <button type="button" onClick={() => go(1)} aria-label="Next month" className="pv-round-line">
+                <ChevronRight className="size-5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-6 grid grid-cols-7 gap-1.5 text-center sm:gap-2">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+              <span key={d} className="pv-muted pb-1 text-xs">
+                {d}
+              </span>
+            ))}
+            {cells.map((d, idx) => {
+              if (d === null) return <span key={`b${idx}`} />;
+              const key = `${month}-${String(d).padStart(2, "0")}`;
+              const items = byDay.get(key) ?? [];
+              const img = items.find((i) => i.image)?.image;
+              const isBirthday = m === 4 && d === 18;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setDay(key)}
+                  aria-pressed={day === key}
+                  aria-label={`${MONTHS[m - 1]} ${d}${items.length ? `, ${items.length} entries` : ""}${isBirthday ? ", her birthday" : ""}`}
+                  className={`pv-day ${items.length ? "has" : ""} ${key === todayKey ? "today" : ""}`}
+                >
+                  {img && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={img} alt="" loading="lazy" />
+                  )}
+                  <span className="pv-day-num">{d}</span>
+                  {items.length > 1 && <span className="pv-day-count">{items.length}</span>}
+                  {isBirthday && <CalendarHeart className="pv-day-bday size-4" />}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pv-rail mt-6 !gap-2 !pb-2" aria-label="Months with entries">
+            {[...monthCounts.entries()].map(([k, n]) => {
+              const [yy, mm] = k.split("-").map(Number);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={month === k}
+                  onClick={() => {
+                    setMonth(k);
+                    setDay(null);
+                  }}
+                  className="pv-chip shrink-0"
+                >
+                  {MONTHS[mm - 1].slice(0, 3)} {yy} · {n}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          <FeaturedVideo featured={featured} className="pv-screen aspect-video" shade="bg-gradient-to-t from-black/60 via-transparent to-transparent">
+            <div className="w-full p-4 pr-40 text-white">
+              <p className="line-clamp-1 text-sm font-semibold">{featured?.title}</p>
+            </div>
+          </FeaturedVideo>
+          <h2 className="pv-display mt-6 mb-3 text-2xl">
+            {day && day.startsWith(month)
+              ? formatDate(day)
+              : `All of ${MONTHS[m - 1]}`}
+          </h2>
+          <LatestList items={selected} className="grid gap-2" />
+        </aside>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ 7 · deck */
+
+type DeckCard = { id: string; featured?: boolean; title: string; kind: string; date: string; href?: string; image?: string };
+
+function DeckLayout({ featured, timeline }: { featured: Featured; timeline: TimelineItem[] }) {
+  const cards: DeckCard[] = [
+    ...(featured ? [{ id: "featured", featured: true, title: featured.title, kind: "Featured clip", date: featured.date, href: featured.url, image: featured.image }] : []),
+    ...timeline.filter((i) => i.image && i.href !== featured?.url).slice(0, 30),
+  ];
+  const [i, setI] = useState(0);
+  const touchX = useRef<number | null>(null);
+  const card = cards[i];
+  const step = (d: number) => setI((cur) => (cur + d + cards.length) % cards.length);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") setI((cur) => (cur + 1) % cards.length);
+      if (e.key === "ArrowLeft") setI((cur) => (cur - 1 + cards.length) % cards.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cards.length]);
+
+  if (!card) return null;
+
+  return (
+    <>
+      <header className="pv-container flex items-center justify-between gap-3 py-5">
+        <span className="pv-wordmark">
+          elisia<span>deck</span>
+        </span>
+        <ThemePicker />
+      </header>
+
+      <div className="pv-container grid items-center gap-10 pt-2 lg:min-h-[calc(100dvh-12rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        {/* The stack: the front card plus two peeking behind it. */}
+        <div
+          className="relative mx-auto aspect-[3/4] w-full max-w-sm lg:order-2"
+          onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchX.current === null) return;
+            const dx = e.changedTouches[0].clientX - touchX.current;
+            if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+            touchX.current = null;
+          }}
+        >
+          {[2, 1].map((depth) => {
+            const c = cards[(i + depth) % cards.length];
+            if (!c || cards.length <= depth) return null;
+            return (
+              <div key={`${c.id}-${depth}`} className="pv-deck-card" data-depth={depth} aria-hidden>
+                {c.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.image} alt="" />
+                )}
+              </div>
+            );
+          })}
+          <div key={card.id} className="pv-deck-card pv-deck-front" data-depth={0}>
+            {card.featured ? (
+              <FeaturedVideo featured={featured} className="h-full" shade="bg-gradient-to-t from-black/50 via-transparent to-transparent">
+                <span />
+              </FeaturedVideo>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              card.image && <img src={card.image} alt={card.title} />
+            )}
+          </div>
+        </div>
+
+        <div className="lg:order-1">
+          <p className="pv-kicker">
+            card {i + 1} of {cards.length} · {card.kind}
+          </p>
+          <h1 className="pv-display mt-2 text-4xl sm:text-6xl">{card.title}</h1>
+          <p className="pv-muted mt-3">{formatDate(card.date)}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => step(-1)} aria-label="Previous card" className="pv-round-line">
+              <ChevronLeft className="size-5" />
+            </button>
+            <button type="button" onClick={() => step(1)} aria-label="Next card" className="pv-round-line">
+              <ChevronRight className="size-5" />
+            </button>
+            {card.href && (
+              <a href={card.href} target="_blank" rel="noopener noreferrer" className="pv-link ml-2">
+                Open <ArrowUpRight className="size-4" />
+              </a>
+            )}
+          </div>
+          <p className="pv-muted mt-4 text-xs">Swipe the card, or use the arrow keys.</p>
+        </div>
+      </div>
+
+      {/* Jump anywhere in the deck. */}
+      <div className="pv-container pt-10">
+        <div className="pv-rail !gap-2" aria-label="All cards">
+          {cards.map((c, idx) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setI(idx)}
+              aria-label={c.title}
+              aria-current={idx === i}
+              className="pv-deck-thumb"
+            >
+              {c.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.image} alt="" loading="lazy" />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ 8 · chat */
+
+function ChatLayout({
+  featured,
+  photos,
+  timeline,
+  notice,
+}: {
+  featured: Featured;
+  photos: Polaroid[];
+  timeline: TimelineItem[];
+  notice: Post | null;
+}) {
+  const [filter, setFilter] = useState<"all" | Side>("all");
+  const birthday = useSyncExternalStore(noop, birthdaySnapshot, () => null);
+  const [days] = birthday?.split("|") ?? [];
+  // Newest first in the DOM; the column-reverse list shows newest at the bottom
+  // and starts scrolled there, like a real chat.
+  const msgs = (filter === "all" ? timeline : timeline.filter((i) => i.side === filter)).slice(0, 40);
+  const avatar = photos[0]?.imageUrl;
+
+  return (
+    <div className="pv-container max-w-2xl pt-3">
+      <div className="pv-tile flex h-[calc(100dvh-11.5rem)] flex-col overflow-hidden sm:h-[calc(100dvh-9.5rem)]">
+        <div className="flex items-center gap-3 border-b border-(--pv-line) p-3">
+          {avatar && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt="" className="size-11 rounded-full object-cover" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Elisia</p>
+            <p className="pv-muted truncate text-xs">
+              elysian fortress archive{days ? ` · ${days} days to her birthday` : ""}
+            </p>
+          </div>
+          <ThemePicker />
+        </div>
+        {notice && (
+          <p className="pv-muted border-b border-(--pv-line) px-4 py-2 text-xs">
+            <span className="pv-kind">pinned</span> · {notice.title}
+          </p>
+        )}
+
+        <ol className="flex flex-1 flex-col-reverse gap-3 overflow-y-auto p-4">
+          {msgs.flatMap((m, idx) => {
+            const mine = m.side === "elfort" || m.side === "press";
+            const isFeatured = featured && m.href === featured.url;
+            const bubble = (
+              <li key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+                {!mine &&
+                  (avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span className="size-7" />
+                  ))}
+                <div className={`pv-bubble ${mine ? "mine" : ""}`}>
+                  <p className="pv-bubble-from">{mine ? (m.side === "press" ? "press clipping" : "ELFORT mods") : `Elisia · ${m.kind}`}</p>
+                  {isFeatured ? (
+                    <FeaturedVideo featured={featured} className="pv-screen my-1.5 aspect-video w-[min(70vw,22rem)]" shade="">
+                      <span />
+                    </FeaturedVideo>
+                  ) : (
+                    m.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={m.image} alt="" loading="lazy" className="my-1.5 max-h-72 w-auto max-w-[min(60vw,16rem)] rounded-xl object-cover" />
+                    )
+                  )}
+                  <a href={m.href} target="_blank" rel="noopener noreferrer" className="block text-sm hover:underline">
+                    {m.title}
+                  </a>
+                </div>
+              </li>
+            );
+            const next = msgs[idx + 1];
+            const sep =
+              !next || next.date.slice(0, 10) !== m.date.slice(0, 10) ? (
+                <li key={`d-${m.id}`} className="pv-muted my-1 text-center text-[11px] font-medium">
+                  {formatDate(m.date)}
+                </li>
+              ) : null;
+            return sep ? [bubble, sep] : [bubble];
+          })}
+        </ol>
+
+        {/* Where a reply box would be: quick filters. */}
+        <div className="flex gap-2 overflow-x-auto border-t border-(--pv-line) p-3 [scrollbar-width:none]" role="group" aria-label="Show">
+          {SIDES.filter((s) => s.id !== "press").map((s) => (
+            <button key={s.id} type="button" aria-pressed={filter === s.id} onClick={() => setFilter(s.id)} className="pv-chip shrink-0">
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LatestList({ items, className = "grid gap-2 sm:grid-cols-2" }: { items: TimelineItem[]; className?: string }) {
   if (!items.length) return <p className="pv-muted text-sm">Nothing here yet.</p>;
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className={className}>
       {items.map((item) => (
         <li key={item.id}>
           <a href={item.href} target="_blank" rel="noopener noreferrer" className="pv-tile group flex-row items-center gap-3 p-3">
@@ -1096,8 +1454,8 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 function LookSwitcher({ look }: { look: Look }) {
   const current = LOOKS.find((l) => l.id === look)!;
   return (
-    <div className="pv-switcher fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(96vw,42rem)] rounded-2xl p-2 shadow-2xl">
-      <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label="Design look">
+    <div className="pv-switcher fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(96vw,52rem)] rounded-2xl p-2 shadow-2xl">
+      <div className="grid grid-cols-4 gap-1 sm:grid-cols-8" role="radiogroup" aria-label="Design look">
         {LOOKS.map((l) => (
           <button
             key={l.id}
