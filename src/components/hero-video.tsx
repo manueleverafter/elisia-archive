@@ -49,6 +49,7 @@ function loadYouTubeApi() {
 }
 
 const PLAYING = 1;
+const PAUSED = 2;
 const noopSubscribe = () => () => {};
 
 /**
@@ -95,6 +96,7 @@ export function HeroVideo({
   const started = autoplayOk || userStarted; // player requested
   const [visible, setVisible] = useState(false); // video frames showing
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false); // stopped by pause, not just buffering
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
@@ -130,6 +132,7 @@ export function HeroVideo({
           onStateChange: (e) => {
             const isPlaying = e.data === PLAYING;
             setPlaying(isPlaying);
+            setPaused(e.data === PAUSED);
             if (isPlaying) setVisible(true);
           },
         },
@@ -201,8 +204,8 @@ export function HeroVideo({
             aria-hidden
             className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-1000 ${
               // Paused, YouTube draws its own title and buttons over the
-              // frame; show the clean poster instead whenever it isn't playing.
-              visible && playing ? "opacity-100" : "opacity-0"
+              // frame; show the clean poster instead while paused.
+              visible && !paused ? "opacity-100" : "opacity-0"
             }`}
           >
             {/* Oversized and centered so the 16:9 video always covers its box,
