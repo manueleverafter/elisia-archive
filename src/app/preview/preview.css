@@ -1,93 +1,8 @@
-/* Redesign preview: three looks over the same markup. Each look only sets
-   variables; the layout and components are shared. */
+/* Redesign preview: three structures over shared components. Colors always
+   come from the site's own theme tokens, so the theme picker (every theme,
+   light and dark) applies to all of them; each look only picks its type. */
 
 .pv {
-  --pv-radius: 6px;
-  --pv-card-radius: 10px;
-  background: var(--pv-bg);
-  color: var(--pv-fg);
-  font-family: var(--pv-body), system-ui, sans-serif;
-}
-
-/* A · Editorial: near-white paper, black type, one red-pink accent. */
-.pv[data-look="editorial"] {
-  color-scheme: light;
-  --pv-bg: oklch(0.982 0.005 20);
-  --pv-fg: oklch(0.17 0.01 20);
-  --pv-muted: oklch(0.46 0.012 20);
-  --pv-line: oklch(0.88 0.01 20);
-  --pv-tile: oklch(0.997 0.002 20);
-  --pv-tile-2: oklch(0.94 0.01 20);
-  --pv-accent: oklch(0.55 0.21 12);
-  --pv-accent-2: oklch(0.74 0.15 355);
-  --pv-accent-fg: oklch(0.99 0 0);
-  --pv-display: var(--pv-editorial);
-  --pv-body: var(--pv-sans);
-  --pv-display-weight: 400;
-  --pv-display-case: none;
-  --pv-display-tracking: -0.02em;
-  --pv-radius: 4px;
-  --pv-card-radius: 8px;
-  --pv-tile-border: 1px solid var(--pv-line);
-  --pv-tile-shadow: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
-}
-.pv[data-look="editorial"] .pv-display { font-style: italic; }
-
-/* B · Soft bunny: pastel pink, round shapes, friendly type. */
-.pv[data-look="soft"] {
-  color-scheme: light;
-  --pv-bg: oklch(0.965 0.03 355);
-  --pv-fg: oklch(0.27 0.05 355);
-  --pv-muted: oklch(0.5 0.05 355);
-  --pv-line: oklch(0.88 0.06 355);
-  --pv-tile: oklch(0.995 0.008 355);
-  --pv-tile-2: oklch(0.93 0.045 320);
-  --pv-accent: oklch(0.6 0.17 355);
-  --pv-accent-2: oklch(0.8 0.1 300);
-  --pv-accent-fg: oklch(0.99 0 0);
-  --pv-display: var(--pv-soft);
-  --pv-body: var(--pv-soft);
-  --pv-display-weight: 600;
-  --pv-display-case: none;
-  --pv-display-tracking: -0.01em;
-  --pv-radius: 28px;
-  --pv-card-radius: 18px;
-  --pv-tile-border: 0;
-  --pv-tile-shadow: 0 2px 4px oklch(0.5 0.1 355 / 0.06), 0 12px 32px oklch(0.5 0.12 355 / 0.1);
-}
-
-/* C · Stage night: black stage, red light, loud type. */
-.pv[data-look="stage"] {
-  color-scheme: dark;
-  --pv-bg: oklch(0.13 0.012 15);
-  --pv-fg: oklch(0.96 0.008 15);
-  --pv-muted: oklch(0.72 0.02 15);
-  --pv-line: oklch(0.3 0.03 15);
-  --pv-tile: oklch(0.18 0.018 15);
-  --pv-tile-2: oklch(0.24 0.03 15);
-  --pv-accent: oklch(0.63 0.235 22);
-  --pv-accent-2: oklch(0.72 0.19 355);
-  --pv-accent-fg: oklch(0.14 0.02 20);
-  --pv-display: var(--pv-stage);
-  --pv-body: var(--pv-sans);
-  --pv-display-weight: 800;
-  --pv-display-case: uppercase;
-  --pv-display-tracking: -0.035em;
-  --pv-radius: 10px;
-  --pv-card-radius: 12px;
-  --pv-tile-border: 1px solid var(--pv-line);
-  --pv-tile-shadow: none;
-  background-image:
-    radial-gradient(50rem 28rem at 15% -10%, oklch(0.63 0.235 22 / 0.22), transparent 60%),
-    radial-gradient(40rem 24rem at 100% 10%, oklch(0.72 0.19 355 / 0.12), transparent 60%);
-  background-repeat: no-repeat;
-}
-.pv[data-look="stage"] .pv-tile:hover { border-color: oklch(0.63 0.235 22 / 0.6); }
-
-/* D · Cinematic: colors come from the site's own theme tokens, so every
-   theme and light/dark mode work; the structure is what's new. */
-.pv[data-look="cinema"] {
   --pv-bg: var(--bg);
   --pv-fg: var(--text);
   --pv-muted: var(--muted);
@@ -97,15 +12,39 @@
   --pv-accent: var(--primary);
   --pv-accent-2: var(--accent);
   --pv-accent-fg: var(--primary-fg);
-  --pv-display: var(--pv-stage);
   --pv-body: var(--pv-sans);
-  --pv-display-weight: 750;
   --pv-display-case: none;
-  --pv-display-tracking: -0.04em;
   --pv-radius: 18px;
   --pv-card-radius: 14px;
   --pv-tile-border: 1px solid var(--pv-line);
   --pv-tile-shadow: 0 1px 2px oklch(0.3 0.02 20 / 0.04);
+  background: var(--pv-bg);
+  color: var(--pv-fg);
+  font-family: var(--pv-body), system-ui, sans-serif;
+}
+
+/* 1 · Bento board: editorial italic serif titles. */
+.pv[data-look="bento"] {
+  --pv-display: var(--pv-editorial);
+  --pv-display-weight: 400;
+  --pv-display-tracking: -0.02em;
+}
+.pv[data-look="bento"] .pv-display,
+.pv[data-look="bento"] .pv-wordmark { font-style: italic; }
+
+/* 2 · Cinematic: heavy grotesque titles. */
+.pv[data-look="cinema"] {
+  --pv-display: var(--pv-stage);
+  --pv-display-weight: 750;
+  --pv-display-tracking: -0.04em;
+}
+
+/* 3 · Profile app: clean, tight sans, like a modern app. */
+.pv[data-look="profile"] {
+  --pv-display: var(--pv-sans);
+  --pv-display-weight: 700;
+  --pv-display-tracking: -0.035em;
+  --pv-radius: 20px;
 }
 
 .pv-mega {
@@ -123,6 +62,17 @@
   border-radius: 999px;
   backdrop-filter: blur(14px) saturate(1.2);
 }
+.pv-tab {
+  padding: 0.55rem 0.25rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--pv-muted);
+  transition: background-color 0.2s, color 0.2s;
+}
+.pv-tab:hover { color: var(--pv-fg); }
+.pv-tab[aria-selected="true"] { background: var(--pv-fg); color: var(--pv-bg); }
+
 /* Quiet text link instead of a loud filled button. */
 .pv-link {
   display: inline-flex;
@@ -166,12 +116,12 @@
 .pv-glance dt { order: 2; }
 
 /* Cinematic keeps color for small accents only: no filled blocks. */
-.pv[data-look="cinema"] .pv-accent-tile {
+.pv .pv-accent-tile {
   background: var(--pv-tile-2);
   color: var(--pv-fg);
 }
-.pv[data-look="cinema"] .pv-accent-tile .pv-display { color: var(--pv-accent); }
-.pv[data-look="cinema"] .pv-mega { color: var(--pv-fg); }
+.pv .pv-accent-tile .pv-display { color: var(--pv-accent); }
+.pv .pv-mega { color: var(--pv-fg); }
 
 /* Swipeable photocard row. */
 .pv-rail {
@@ -209,7 +159,6 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.pv[data-look="stage"] .pv-kicker { color: var(--pv-accent-2); }
 .pv-muted { color: var(--pv-muted); }
 
 .pv-wordmark {
@@ -220,7 +169,6 @@
   font-size: 1.9rem;
   line-height: 1;
 }
-.pv[data-look="editorial"] .pv-wordmark { font-style: italic; }
 .pv-wordmark span {
   margin-left: 0.35em;
   font-family: var(--pv-body), sans-serif;
@@ -252,14 +200,6 @@
   }
 }
 .pv-feature { background: oklch(0.2 0.02 15); border: 0; }
-.pv-accent-tile {
-  background: var(--pv-accent);
-  color: var(--pv-accent-fg);
-  border: 0;
-}
-.pv[data-look="soft"] .pv-accent-tile {
-  background: linear-gradient(140deg, var(--pv-accent), var(--pv-accent-2));
-}
 
 .pv-button {
   display: inline-flex;
@@ -272,7 +212,6 @@
   font-weight: 700;
   font-size: 0.9rem;
 }
-.pv[data-look="soft"] .pv-button { border-radius: 999px; }
 .pv-round {
   display: grid;
   place-items: center;
@@ -362,10 +301,6 @@
   text-transform: uppercase;
   backdrop-filter: blur(4px);
 }
-/* Soft look: white photocard border, like a printed card. */
-.pv[data-look="soft"] .pc { border: 6px solid white; }
-/* Stage look: a red rim light. */
-.pv[data-look="stage"] .pc { box-shadow: 0 0 0 1px oklch(0.63 0.235 22 / 0.5), 0 12px 30px oklch(0.63 0.235 22 / 0.18); }
 
 .pv-viewer {
   background: oklch(0.1 0.01 15 / 0.88);
@@ -404,7 +339,6 @@
   border-radius: var(--pv-radius);
   box-shadow: var(--pv-tile-shadow);
 }
-.pv[data-look="soft"] .pv-entry { border-radius: 20px; }
 .pv-dot {
   position: absolute;
   left: -1.48rem;

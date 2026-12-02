@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Fredoka, Instrument_Serif, Inter_Tight } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Serif, Inter_Tight } from "next/font/google";
 import { getFeaturedMedia, getFeed, getMedia, getPolaroids, getPosts, getPress, getProfile } from "@/lib/data";
 import { PreviewShell, type TimelineItem } from "./preview-shell";
 import "./preview.css";
@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 
 const editorial = Instrument_Serif({ variable: "--pv-editorial", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 const sans = Inter_Tight({ variable: "--pv-sans", subsets: ["latin"] });
-const soft = Fredoka({ variable: "--pv-soft", subsets: ["latin"] });
 const stage = Bricolage_Grotesque({ variable: "--pv-stage", subsets: ["latin"] });
 
 const ON_STAGE = new Set(["mv", "performance", "live", "fancam"]);
@@ -81,7 +80,7 @@ export default async function PreviewPage() {
     .sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div className={`${editorial.variable} ${sans.variable} ${soft.variable} ${stage.variable}`}>
+    <div className={`${editorial.variable} ${sans.variable} ${stage.variable}`}>
       <PreviewShell
         featured={
           featured
