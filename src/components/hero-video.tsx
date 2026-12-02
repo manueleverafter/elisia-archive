@@ -194,19 +194,22 @@ export function HeroVideo({
 
   return (
     <section ref={section} className={`relative isolate flex items-end overflow-hidden ${className}`}>
-      <div className="absolute inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 [container-type:size]">
         {poster}
         {started && (
           <div
             aria-hidden
             className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-1000 ${
-              visible ? "opacity-100" : "opacity-0"
+              // Paused, YouTube draws its own title and buttons over the
+              // frame; show the clean poster instead whenever it isn't playing.
+              visible && playing ? "opacity-100" : "opacity-0"
             }`}
           >
-            {/* Oversized and centered so the 16:9 video always covers the hero */}
+            {/* Oversized and centered so the 16:9 video always covers its box,
+                whatever the box's shape (sized from the box, not the screen). */}
             <div
               ref={mount}
-              className="absolute top-1/2 left-1/2 h-[max(100%,56.25vw)] w-[max(100%,177.78svh)] -translate-x-1/2 -translate-y-1/2 [&_iframe]:size-full"
+              className="absolute top-1/2 left-1/2 h-[max(100cqh,56.25cqw)] w-[max(100cqw,177.78cqh)] -translate-x-1/2 -translate-y-1/2 [&_iframe]:size-full"
             />
           </div>
         )}

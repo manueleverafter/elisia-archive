@@ -24,9 +24,11 @@ type Featured = { title: string; url: string; date: string; category: string; im
 // Three structures, not three color schemes: colors always come from the
 // site's own theme picker, so every theme and light/dark mode apply.
 const LOOKS = [
-  { id: "bento", name: "1 · Bento board", hint: "a board of tiles: video, photocard, birthday, profile" },
+  { id: "bento", name: "1 · Bento", hint: "a board of tiles: video, photocard, birthday, profile" },
   { id: "cinema", name: "2 · Cinematic", hint: "framed video, giant name, swipe row, on/off stage" },
-  { id: "profile", name: "3 · Profile app", hint: "profile panel beside the content, with app-style tabs" },
+  { id: "profile", name: "3 · Profile", hint: "profile panel beside the content, with app-style tabs" },
+  { id: "index", name: "4 · Index", hint: "minimal list of everything; hover a row to see its photo" },
+  { id: "stories", name: "5 · Stories", hint: "story circles as filters over a wall of cards" },
 ] as const;
 type Look = (typeof LOOKS)[number]["id"];
 
@@ -93,6 +95,8 @@ export function PreviewShell({
     <div data-look={look} className="pv min-h-dvh pb-28">
       {look === "cinema" && <Cinema {...props} />}
       {look === "profile" && <ProfileApp {...props} />}
+      {look === "index" && <IndexLayout {...props} />}
+      {look === "stories" && <StoriesWall {...props} />}
       {look === "bento" && (
         <>
           <header className="pv-container flex items-center justify-between gap-3 py-5">
@@ -833,6 +837,225 @@ function ProfileApp({
   );
 }
 
+/* ------------------------------------------------------------------ 4 · index */
+
+type Side = TimelineItem["side"];
+const SIDES: { id: "all" | Side; label: string }[] = [
+  { id: "all", label: "Everything" },
+  { id: "stage", label: "On stage" },
+  { id: "off", label: "Off stage" },
+  { id: "press", label: "Press" },
+  { id: "elfort", label: "ELFORT" },
+];
+
+function IndexLayout({
+  featured,
+  timeline,
+  profile,
+}: {
+  featured: Featured;
+  timeline: TimelineItem[];
+  profile: ProfileFact[];
+}) {
+  const [filter, setFilter] = useState<"all" | Side>("all");
+  const [hoverImg, setHoverImg] = useState<string | undefined>();
+  const floater = useRef<HTMLDivElement>(null);
+  const birthday = useSyncExternalStore(noop, birthdaySnapshot, () => null);
+  const [days] = birthday?.split("|") ?? [];
+  const stageName = profile.find((f) => /stage/i.test(f.label))?.value;
+  const shown = (filter === "all" ? timeline : timeline.filter((i) => i.side === filter)).slice(0, 40);
+  const count = (id: "all" | Side) => (id === "all" ? timeline.length : timeline.filter((i) => i.side === id).length);
+
+  return (
+    <>
+      <header className="pv-container flex items-center justify-between gap-3 py-5">
+        <span className="pv-wordmark">
+          elisia<span>index</span>
+        </span>
+        <ThemePicker />
+      </header>
+
+      <section className="pv-container grid items-end gap-8 pt-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:pt-10">
+        <div>
+          <p className="pv-kicker">the archive · {timeline.length} entries</p>
+          <h1 className="pv-index-hero mt-3">Elisia</h1>
+          <p className="pv-muted mt-4 max-w-md">
+            {stageName ? `${stageName}. ` : ""}Born April 18, 2009{days ? `, her birthday is in ${days} days` : ""}. Kept by the
+            Elysian Fortress.
+          </p>
+        </div>
+        {/* A small "now playing" player instead of a big hero. */}
+        <div>
+          <FeaturedVideo
+            featured={featured}
+            className="pv-screen aspect-video"
+            shade="bg-gradient-to-t from-black/65 via-transparent to-transparent"
+          >
+            <div className="w-full p-4 pr-40 text-white">
+              <p className="text-[11px] font-bold tracking-[0.16em] text-white/75 uppercase">now playing</p>
+              <p className="line-clamp-1 text-sm font-semibold">{featured?.title}</p>
+            </div>
+          </FeaturedVideo>
+        </div>
+      </section>
+
+      <section className="pv-container pt-14">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-(--pv-line) pb-3" role="group" aria-label="Filter the index">
+          {SIDES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={filter === s.id}
+              onClick={() => setFilter(s.id)}
+              className="pv-index-filter"
+            >
+              {s.label}
+              <sup>{count(s.id)}</sup>
+            </button>
+          ))}
+        </div>
+
+        <ol>
+          {shown.map((item) => (
+            <li key={item.id}>
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pv-index-row group"
+                onPointerEnter={(e) => e.pointerType === "mouse" && setHoverImg(item.image)}
+                onPointerLeave={() => setHoverImg(undefined)}
+                onPointerMove={(e) => {
+                  const el = floater.current;
+                  if (el) el.style.transform = `translate(${e.clientX + 24}px, ${e.clientY - 28}px)`;
+                }}
+              >
+                <span className="pv-index-date">
+                  {formatDate(item.date)}
+                  <span className="md:hidden"> · {item.kind}</span>
+                </span>
+                <span className="pv-index-name">{item.title}</span>
+                <span className="pv-index-kind">{item.kind}</span>
+                <ArrowUpRight className="pv-index-arrow size-5" />
+                {item.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.image} alt="" loading="lazy" className="pv-index-thumb" />
+                )}
+              </a>
+            </li>
+          ))}
+        </ol>
+        {shown.length === 0 && <p className="pv-muted py-6">Nothing here yet.</p>}
+      </section>
+
+      {/* Photo that follows the cursor over a row (mouse only). */}
+      <div ref={floater} className="pv-floater" aria-hidden>
+        {hoverImg && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={hoverImg} alt="" />
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ 5 · stories wall */
+
+function StoriesWall({
+  featured,
+  photos,
+  timeline,
+  notice,
+}: {
+  featured: Featured;
+  photos: Polaroid[];
+  timeline: TimelineItem[];
+  notice: Post | null;
+}) {
+  const [filter, setFilter] = useState<"all" | Side>("all");
+  const birthday = useSyncExternalStore(noop, birthdaySnapshot, () => null);
+  const [days] = birthday?.split("|") ?? [];
+  const items = (filter === "all" ? timeline.filter((i) => i.href !== featured?.url) : timeline.filter((i) => i.side === filter)).slice(0, 40);
+  const cover = (id: "all" | Side) =>
+    id === "all" ? photos[0]?.imageUrl : timeline.find((i) => i.side === id && i.image)?.image;
+
+  return (
+    <>
+      <header className="pv-container flex items-center justify-between gap-3 py-5">
+        <span className="pv-wordmark">
+          elisia<span>stories</span>
+        </span>
+        <ThemePicker />
+      </header>
+
+      <div className="pv-container">
+        <p className="pv-muted text-sm">
+          hi elforts! {days ? `· ${days} days to bunny's birthday` : ""} {notice ? `· ${notice.title}` : ""}
+        </p>
+
+        {/* Story circles double as filters. */}
+        <div className="pv-rings" role="group" aria-label="Show">
+          {SIDES.map((s) => {
+            const img = cover(s.id);
+            return (
+              <button key={s.id} type="button" aria-pressed={filter === s.id} onClick={() => setFilter(s.id)} className="pv-ring">
+                <span className="pv-ring-circle">
+                  {img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={img} alt="" />
+                  ) : (
+                    <span className="pv-display text-xl">{s.label[0]}</span>
+                  )}
+                </span>
+                <span className="text-xs font-medium">{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pv-wall">
+          {filter === "all" && featured && (
+            <div className="pv-wall-card">
+              <FeaturedVideo
+                featured={featured}
+                className="pv-screen aspect-[9/14]"
+                shade="bg-gradient-to-t from-black/70 via-transparent to-black/20"
+              >
+                <div className="w-full p-4 pb-20 text-white">
+                  <p className="text-[11px] font-bold tracking-[0.16em] text-white/75 uppercase">featured clip</p>
+                  <p className="pv-display mt-1 text-xl leading-tight">{featured.title}</p>
+                </div>
+              </FeaturedVideo>
+            </div>
+          )}
+          {items.map((item) =>
+            item.image ? (
+              <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" className="pv-wall-card group block">
+                <span className="relative block overflow-hidden rounded-(--pv-card-radius)">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.image} alt="" loading="lazy" className="w-full transition duration-500 group-hover:scale-[1.03]" />
+                  <span className="pc-tag">{item.kind}</span>
+                </span>
+                <span className="mt-2 block px-1">
+                  <span className="line-clamp-2 text-sm font-medium">{item.title}</span>
+                  <span className="pv-muted text-xs">{formatDate(item.date)}</span>
+                </span>
+              </a>
+            ) : (
+              <a key={item.id} href={item.href} target="_blank" rel="noopener noreferrer" className="pv-wall-card pv-tile block p-4 hover:border-(--pv-accent)">
+                <span className="pv-kind text-xs">{item.kind}</span>
+                <span className="pv-display mt-2 block text-xl leading-snug">{item.title}</span>
+                <span className="pv-muted mt-3 block text-xs">{formatDate(item.date)}</span>
+              </a>
+            ),
+          )}
+        </div>
+        {items.length === 0 && <p className="pv-muted py-6">Nothing here yet.</p>}
+      </div>
+    </>
+  );
+}
+
 function LatestList({ items }: { items: TimelineItem[] }) {
   if (!items.length) return <p className="pv-muted text-sm">Nothing here yet.</p>;
   return (
@@ -874,7 +1097,7 @@ function LookSwitcher({ look }: { look: Look }) {
   const current = LOOKS.find((l) => l.id === look)!;
   return (
     <div className="pv-switcher fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(96vw,42rem)] rounded-2xl p-2 shadow-2xl">
-      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Design look">
+      <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label="Design look">
         {LOOKS.map((l) => (
           <button
             key={l.id}

@@ -62,6 +62,134 @@
   border-radius: 999px;
   backdrop-filter: blur(14px) saturate(1.2);
 }
+/* ------------------------------------------------------------------ 4 · index */
+
+.pv[data-look="index"] {
+  --pv-display: var(--pv-sans);
+  --pv-display-weight: 500;
+  --pv-display-tracking: -0.035em;
+  --pv-radius: 10px;
+  --pv-card-radius: 10px;
+}
+.pv-index-hero {
+  font-family: var(--pv-display), sans-serif;
+  font-weight: 500;
+  font-size: clamp(4.5rem, 16vw, 12rem);
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  margin-left: -0.04em;
+}
+.pv-index-filter {
+  font-size: 0.95rem;
+  color: var(--pv-muted);
+  padding-block: 0.25rem;
+  border-bottom: 1.5px solid transparent;
+}
+.pv-index-filter sup { margin-left: 0.2em; font-size: 0.65em; }
+.pv-index-filter:hover { color: var(--pv-fg); }
+.pv-index-filter[aria-pressed="true"] { color: var(--pv-fg); border-color: var(--pv-fg); }
+
+.pv-index-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem;
+  grid-template-areas: "date thumb" "name thumb";
+  column-gap: 1rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--pv-line);
+}
+.pv-index-date { grid-area: date; font-size: 0.78rem; color: var(--pv-muted); font-variant-numeric: tabular-nums; }
+.pv-index-name {
+  grid-area: name;
+  font-family: var(--pv-display), sans-serif;
+  font-weight: var(--pv-display-weight);
+  letter-spacing: -0.025em;
+  font-size: clamp(1.1rem, 2.2vw, 1.85rem);
+  line-height: 1.15;
+  transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
+}
+.pv-index-kind, .pv-index-arrow { display: none; }
+.pv-index-thumb { grid-area: thumb; width: 4.5rem; height: 3.2rem; object-fit: cover; border-radius: 8px; }
+.pv-index-row:hover .pv-index-name { translate: 0.6rem 0; color: var(--pv-accent); }
+@media (min-width: 48rem) {
+  .pv-index-row {
+    grid-template-columns: 9rem minmax(0, 1fr) 7rem 1.25rem;
+    grid-template-areas: "date name kind arrow";
+    padding: 1.25rem 0;
+  }
+  .pv-index-date { font-size: 0.85rem; }
+  .pv-index-kind { display: block; grid-area: kind; font-size: 0.85rem; color: var(--pv-muted); }
+  .pv-index-arrow { display: block; grid-area: arrow; color: var(--pv-muted); transition: rotate 0.3s; }
+  .pv-index-row:hover .pv-index-arrow { rotate: 45deg; color: var(--pv-accent); }
+  .pv-index-thumb { display: none; }
+}
+/* Floating photo that follows the cursor over a row. */
+.pv-floater {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  pointer-events: none;
+  will-change: transform;
+}
+.pv-floater img {
+  width: 14rem;
+  max-height: 18rem;
+  object-fit: cover;
+  border-radius: var(--pv-card-radius);
+  box-shadow: 0 20px 50px oklch(0 0 0 / 0.25);
+  translate: 0 -100%; /* sit above the cursor, clear of the row being read */
+  animation: pv-pop 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pv-pop { from { opacity: 0; scale: 0.9; } }
+@media (hover: none) { .pv-floater { display: none; } }
+
+/* ------------------------------------------------------------------ 5 · stories */
+
+.pv[data-look="stories"] {
+  --pv-display: var(--pv-stage);
+  --pv-display-weight: 650;
+  --pv-display-tracking: -0.025em;
+  --pv-radius: 16px;
+  --pv-card-radius: 16px;
+}
+.pv-rings {
+  display: flex;
+  gap: 1.1rem;
+  margin: 1.25rem -1rem 1.5rem;
+  padding: 0.25rem 1rem 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pv-ring { display: grid; justify-items: center; gap: 0.4rem; flex-shrink: 0; color: var(--pv-muted); }
+.pv-ring[aria-pressed="true"] { color: var(--pv-fg); }
+.pv-ring-circle {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pv-line);
+}
+.pv-ring[aria-pressed="true"] .pv-ring-circle {
+  background: conic-gradient(from 200deg, var(--pv-accent), var(--pv-accent-2), var(--pv-accent));
+}
+.pv-ring-circle > * {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 3px solid var(--pv-bg);
+  background: var(--pv-tile-2);
+  object-fit: cover;
+}
+.pv-wall { columns: 2 9rem; column-gap: 0.75rem; }
+@media (min-width: 64rem) { .pv-wall { columns: 4 14rem; column-gap: 1.1rem; } }
+.pv-wall-card { break-inside: avoid; margin-bottom: 1.1rem; }
+
 .pv-tab {
   padding: 0.55rem 0.25rem;
   border-radius: 999px;
