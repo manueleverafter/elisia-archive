@@ -62,11 +62,17 @@ export function HeroVideo({
   title,
   poster,
   children,
+  className = "min-h-[78svh]",
+  shadeClassName = "bg-gradient-to-t from-bg via-bg/60 to-transparent",
 }: {
   youtubeId: string;
   title: string;
   poster: ReactNode;
   children: ReactNode;
+  /** Size and shape of the section; defaults to the home hero. */
+  className?: string;
+  /** Gradient laid over the video so the text stays readable. */
+  shadeClassName?: string;
 }) {
   const section = useRef<HTMLElement>(null);
   const mount = useRef<HTMLDivElement>(null);
@@ -180,7 +186,7 @@ export function HeroVideo({
     "grid size-11 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:bg-black/65";
 
   return (
-    <section ref={section} className="relative isolate flex min-h-[78svh] items-end overflow-hidden">
+    <section ref={section} className={`relative isolate flex items-end overflow-hidden ${className}`}>
       <div className="absolute inset-0 -z-10">
         {poster}
         {started && (
@@ -197,7 +203,7 @@ export function HeroVideo({
             />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
+        <div className={`absolute inset-0 ${shadeClassName}`} />
       </div>
 
       {children}

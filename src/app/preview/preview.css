@@ -85,6 +85,75 @@
 }
 .pv[data-look="stage"] .pv-tile:hover { border-color: oklch(0.63 0.235 22 / 0.6); }
 
+/* D · Cinematic: ivory page, ink type, bunny red; the structure is what's new. */
+.pv[data-look="cinema"] {
+  color-scheme: light;
+  --pv-bg: oklch(0.975 0.008 70);
+  --pv-fg: oklch(0.19 0.015 20);
+  --pv-muted: oklch(0.48 0.015 20);
+  --pv-line: oklch(0.89 0.012 60);
+  --pv-tile: oklch(0.995 0.004 70);
+  --pv-tile-2: oklch(0.94 0.015 60);
+  --pv-accent: oklch(0.56 0.215 18);
+  --pv-accent-2: oklch(0.74 0.15 355);
+  --pv-accent-fg: oklch(0.99 0 0);
+  --pv-display: var(--pv-stage);
+  --pv-body: var(--pv-sans);
+  --pv-display-weight: 750;
+  --pv-display-case: none;
+  --pv-display-tracking: -0.04em;
+  --pv-radius: 18px;
+  --pv-card-radius: 14px;
+  --pv-tile-border: 1px solid var(--pv-line);
+  --pv-tile-shadow: 0 1px 2px oklch(0.3 0.02 20 / 0.04);
+}
+
+.pv-mega {
+  font-family: var(--pv-display), sans-serif;
+  font-weight: 800;
+  font-size: clamp(5.5rem, 25vw, 19rem);
+  line-height: 0.78;
+  letter-spacing: -0.055em;
+  margin-left: -0.04em;
+}
+
+/* Scrolling ticker band under the hero. */
+.pv-ticker {
+  overflow: hidden;
+  background: var(--pv-accent);
+  color: var(--pv-accent-fg);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pv-ticker-track {
+  display: inline-flex;
+  gap: 2rem;
+  padding: 0.8rem 1rem;
+  animation: pv-ticker 32s linear infinite;
+}
+.pv-ticker-track > span { display: inline-flex; gap: 2rem; }
+@keyframes pv-ticker { to { transform: translateX(-50%); } }
+
+/* Swipeable photocard row. */
+.pv-rail {
+  display: flex;
+  gap: 1rem;
+  margin-inline: -1rem;
+  padding: 0.5rem 1rem 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.pv-rail-item {
+  flex: 0 0 min(62vw, 15rem);
+  scroll-snap-align: start;
+}
+
 /* ------------------------------------------------------------------ type + layout */
 
 .pv-container { width: min(100% - 2rem, 76rem); margin-inline: auto; }
@@ -134,14 +203,17 @@
 }
 .pv-navlink:hover { color: var(--pv-fg); background: var(--pv-tile-2); }
 
-.pv-tile {
-  display: flex;
-  flex-direction: column;
-  background: var(--pv-tile);
-  border: var(--pv-tile-border);
-  border-radius: var(--pv-radius);
-  box-shadow: var(--pv-tile-shadow);
-  transition: border-color 0.2s, transform 0.2s;
+/* In the components layer so layout utilities (grid, p-*) on a tile win. */
+@layer components {
+  .pv-tile {
+    display: flex;
+    flex-direction: column;
+    background: var(--pv-tile);
+    border: var(--pv-tile-border);
+    border-radius: var(--pv-radius);
+    box-shadow: var(--pv-tile-shadow);
+    transition: border-color 0.2s, transform 0.2s;
+  }
 }
 .pv-feature { background: oklch(0.2 0.02 15); border: 0; }
 .pv-accent-tile {
@@ -330,7 +402,7 @@
   from { opacity: 0; translate: 0 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pv-reveal, .pc::after { animation: none !important; }
+  .pv-reveal, .pc::after, .pv-ticker-track { animation: none !important; }
   .pc { transform: none !important; }
 }
 

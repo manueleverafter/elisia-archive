@@ -3,6 +3,7 @@
 import { ArrowUpRight, CalendarHeart, ChevronLeft, ChevronRight, Download, Megaphone, Play, X } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
+import { HeroVideo } from "@/components/hero-video";
 import type { Polaroid, Post, ProfileFact } from "@/lib/types";
 
 export type TimelineItem = {
@@ -15,7 +16,7 @@ export type TimelineItem = {
   image?: string;
 };
 
-type Featured = { title: string; url: string; date: string; category: string; image?: string } | null;
+type Featured = { title: string; url: string; date: string; category: string; image?: string; youtubeId?: string } | null;
 
 /* ------------------------------------------------------------------ looks */
 
@@ -23,6 +24,7 @@ const LOOKS = [
   { id: "editorial", name: "A · Editorial", hint: "magazine type, red-pink accent, photocards" },
   { id: "soft", name: "B · Soft bunny", hint: "pastel, round, friendly" },
   { id: "stage", name: "C · Stage night", hint: "dark, bold red, concert feel" },
+  { id: "cinema", name: "D · Cinematic", hint: "new structure: full-screen video, swipe cards, on/off stage" },
 ] as const;
 type Look = (typeof LOOKS)[number]["id"];
 
@@ -84,6 +86,15 @@ export function PreviewShell({
 }) {
   const look = useSyncExternalStore(subscribeLook, readLook, () => "editorial" as Look);
 
+  if (look === "cinema") {
+    return (
+      <div data-look={look} className="pv min-h-dvh pb-28">
+        <Cinema featured={featured} photos={photos} timeline={timeline} profile={profile} notice={notice} counts={counts} />
+        <LookSwitcher look={look} />
+      </div>
+    );
+  }
+
   return (
     <div data-look={look} className="pv min-h-dvh pb-28">
       <header className="pv-container flex items-center justify-between gap-4 py-5">
@@ -142,27 +153,23 @@ function Bento({
       <p className="pv-kicker mb-3">hi elforts! · today in the archive</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-[minmax(11rem,auto)_minmax(11rem,auto)_auto]">
         {/* Featured clip */}
-        <a
-          href={featured?.url ?? "#timeline"}
-          target={featured ? "_blank" : undefined}
-          rel="noopener noreferrer"
-          className="pv-tile pv-feature group relative isolate min-h-[22rem] overflow-hidden sm:col-span-2 lg:row-span-2"
+        <FeaturedVideo
+          featured={featured}
+          className="pv-tile pv-feature min-h-[22rem] sm:col-span-2 lg:row-span-2"
+          shade="bg-gradient-to-t from-black/90 via-black/40 to-transparent"
         >
-          {featured?.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={featured.image} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-700 group-hover:scale-105" />
-          )}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/45 to-black/5" />
-          <div className="mt-auto p-5 text-white sm:p-7">
+          <div className="mt-auto w-full p-5 text-white sm:p-7 sm:pr-40">
             <p className="pv-kicker !text-white/80">
               featured · {featured?.category} {featured && `· ${formatDate(featured.date)}`}
             </p>
             <h1 className="pv-display mt-2 text-4xl sm:text-5xl">{featured?.title ?? "elisia archive"}</h1>
-            <span className="pv-button mt-5">
-              <Play className="size-4 fill-current" /> Watch
-            </span>
+            {featured && (
+              <a href={featured.url} target="_blank" rel="noopener noreferrer" className="pv-button mt-5">
+                <Play className="size-4 fill-current" /> Watch on YouTube
+              </a>
+            )}
           </div>
-        </a>
+        </FeaturedVideo>
 
         {/* Latest photocard */}
         <div className="pv-tile flex flex-col gap-3 p-4 lg:row-span-2">
@@ -284,7 +291,18 @@ function Photocard({ photo }: { photo: Polaroid }) {
   );
 }
 
-function Moments({ photos }: { photos: Polaroid[] }) {
+function Moments({
+  photos,
+  rail = false,
+  title = "Moments",
+  kicker = "photocards",
+}: {
+  photos: Polaroid[];
+  /** One swipeable row instead of a grid. */
+  rail?: boolean;
+  title?: string;
+  kicker?: string;
+}) {
   const [open, setOpen] = useState<number | null>(null);
   const photo = open === null ? null : photos[open];
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -312,10 +330,10 @@ function Moments({ photos }: { photos: Polaroid[] }) {
 
   return (
     <section id="moments" className="pv-container scroll-mt-6 pt-16">
-      <SectionTitle kicker="photocards" title="Moments" />
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <SectionTitle kicker={kicker} title={title} />
+      <ul className={rail ? "pv-rail" : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"}>
         {photos.map((p, i) => (
-          <li key={p.id} className="pv-reveal">
+          <li key={p.id} className={rail ? "pv-rail-item" : "pv-reveal"}>
             <button type="button" onClick={() => show(i)} aria-label={`Open ${p.caption}`} className="block w-full cursor-zoom-in text-left">
               {open === i ? (
                 <div className="pc pc-placeholder" />
@@ -445,6 +463,182 @@ function Timeline({ items }: { items: TimelineItem[] }) {
   );
 }
 
+/* ------------------------------------------------------------------ D · cinematic */
+
+/** The featured clip playing silently behind its content, using the live site's player. */
+function FeaturedVideo({
+  featured,
+  className,
+  shade,
+  children,
+}: {
+  featured: Featured;
+  className: string;
+  shade: string;
+  children: React.ReactNode;
+}) {
+  const poster = featured?.image ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={featured.image} alt="" className="absolute inset-0 size-full object-cover" />
+  ) : null;
+  if (!featured?.youtubeId) {
+    return (
+      <section className={`relative isolate flex items-end overflow-hidden ${className}`}>
+        <div className="absolute inset-0 -z-10">
+          {poster}
+          <div className={`absolute inset-0 ${shade}`} />
+        </div>
+        {children}
+      </section>
+    );
+  }
+  return (
+    <HeroVideo youtubeId={featured.youtubeId} title={featured.title} poster={poster} className={className} shadeClassName={shade}>
+      {children}
+    </HeroVideo>
+  );
+}
+
+function Cinema({
+  featured,
+  photos,
+  timeline,
+  profile,
+  notice,
+  counts,
+}: {
+  featured: Featured;
+  photos: Polaroid[];
+  timeline: TimelineItem[];
+  profile: ProfileFact[];
+  notice: Post | null;
+  counts: { clips: number; photos: number; posts: number; press: number };
+}) {
+  const birthday = useSyncExternalStore(noop, birthdaySnapshot, () => null);
+  const [days, age] = birthday?.split("|") ?? [];
+  const stage = timeline.filter((i) => i.side === "stage").slice(0, 5);
+  const off = timeline.filter((i) => i.side === "off").slice(0, 5);
+  const ticker = [
+    "hi elforts!",
+    days ? `${days} days to bunny's birthday` : "bunny's birthday · Apr 18",
+    `${counts.photos} photocards`,
+    `${counts.clips} clips`,
+    notice?.title,
+    "elysian fortress",
+  ].filter(Boolean) as string[];
+
+  return (
+    <>
+      <div className="absolute inset-x-0 top-0 z-20">
+        <div className="pv-container flex items-center justify-between py-5 text-white">
+          <span className="pv-wordmark">
+            elisia<span className="!text-white/80">archive</span>
+          </span>
+          <nav aria-label="Preview sections" className="hidden gap-1 text-sm sm:flex">
+            {[
+              ["#moments", "Moments"],
+              ["#stage", "On / Off stage"],
+              ["#timeline", "Timeline"],
+            ].map(([href, label]) => (
+              <a key={href} href={href} className="rounded-full px-3 py-1.5 text-white/85 hover:bg-white/15 hover:text-white">
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      <FeaturedVideo featured={featured} className="min-h-[100svh]" shade="bg-gradient-to-t from-black/85 via-black/15 to-black/45">
+        <div className="pv-container pb-10 text-white sm:pb-14">
+          <p className="pv-kicker !text-white/85">
+            now playing · {featured?.title ?? "elisia archive"}
+          </p>
+          <h1 className="pv-mega mt-2">Elisia</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-3 sm:pr-64">
+            <p className="max-w-md text-sm text-white/80 sm:text-base">
+              The unofficial archive of Elisia Parmisano, kept by the Elysian Fortress.
+            </p>
+            {featured && (
+              <a href={featured.url} target="_blank" rel="noopener noreferrer" className="pv-button">
+                <Play className="size-4 fill-current" /> Watch
+              </a>
+            )}
+          </div>
+        </div>
+      </FeaturedVideo>
+
+      <div className="pv-ticker" aria-hidden>
+        <div className="pv-ticker-track">
+          {[...ticker, ...ticker].map((t, i) => (
+            <span key={i}>
+              {t} <span className="opacity-60">♡</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <Moments photos={photos} rail kicker="swipe through" />
+
+      <section id="stage" className="pv-container scroll-mt-6 pt-16">
+        <div className="grid gap-4 md:grid-cols-2">
+          {(
+            [
+              ["On stage", "performances · music videos · fancams", stage],
+              ["Off stage", "photos · vlogs · her posts", off],
+            ] as const
+          ).map(([title, sub, items]) => (
+            <div key={title} className="pv-tile p-5 sm:p-6">
+              <p className="pv-kicker">{sub}</p>
+              <h2 className="pv-display mt-1 mb-4 text-4xl sm:text-5xl">{title}</h2>
+              <ul className="space-y-2">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <a href={item.href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3">
+                      {item.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.image} alt="" loading="lazy" className="pv-thumb" />
+                      ) : (
+                        <span className="pv-thumb grid place-items-center bg-[var(--pv-tile-2)]">♡</span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="pv-muted block text-xs">
+                          {formatDate(item.date)} · {item.kind}
+                        </span>
+                        <span className="line-clamp-2 font-medium group-hover:underline">{item.title}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+                {items.length === 0 && <li className="pv-muted text-sm">Nothing yet.</li>}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="pv-container pt-4">
+        <div className="pv-tile grid gap-6 p-5 sm:p-6 md:grid-cols-[auto_1fr] md:items-center">
+          <div className="pv-accent-tile rounded-[inherit] p-5 md:w-56">
+            <p className="text-xs font-bold tracking-[0.16em] uppercase opacity-85">bunny&apos;s birthday</p>
+            <p className="pv-display mt-2 text-6xl tabular-nums">{days ?? "–"}</p>
+            <p className="text-sm opacity-90">{days === "0" ? "is today!" : `days until she turns ${age ?? ""}`}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+            {profile.slice(0, 6).map((f) => (
+              <div key={f.label}>
+                <dt className="pv-muted text-xs">{f.label}</dt>
+                <dd className="font-medium">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <Timeline items={timeline} />
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ bits */
 
 function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
@@ -459,8 +653,8 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 function LookSwitcher({ look }: { look: Look }) {
   const current = LOOKS.find((l) => l.id === look)!;
   return (
-    <div className="pv-switcher fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(96vw,34rem)] rounded-2xl p-2 shadow-2xl">
-      <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Design look">
+    <div className="pv-switcher fixed inset-x-0 bottom-3 z-40 mx-auto w-[min(96vw,42rem)] rounded-2xl p-2 shadow-2xl">
+      <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="Design look">
         {LOOKS.map((l) => (
           <button
             key={l.id}
@@ -468,7 +662,7 @@ function LookSwitcher({ look }: { look: Look }) {
             role="radio"
             aria-checked={look === l.id}
             onClick={() => writeLook(l.id)}
-            className="rounded-xl px-2 py-2 text-xs font-semibold sm:text-sm"
+            className="rounded-xl px-1 py-2 text-[11px] leading-tight font-semibold sm:text-sm"
           >
             {l.name}
           </button>

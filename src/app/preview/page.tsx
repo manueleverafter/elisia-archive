@@ -90,6 +90,7 @@ export default async function PreviewPage() {
                 url: featured.url,
                 date: featured.date,
                 category: featured.category,
+                youtubeId: featured.youtubeId,
                 image: featured.youtubeId ? `https://i.ytimg.com/vi/${featured.youtubeId}/maxresdefault.jpg` : undefined,
               }
             : null
