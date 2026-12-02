@@ -85,18 +85,18 @@
 }
 .pv[data-look="stage"] .pv-tile:hover { border-color: oklch(0.63 0.235 22 / 0.6); }
 
-/* D · Cinematic: ivory page, ink type, bunny red; the structure is what's new. */
+/* D · Cinematic: colors come from the site's own theme tokens, so every
+   theme and light/dark mode work; the structure is what's new. */
 .pv[data-look="cinema"] {
-  color-scheme: light;
-  --pv-bg: oklch(0.975 0.008 70);
-  --pv-fg: oklch(0.19 0.015 20);
-  --pv-muted: oklch(0.48 0.015 20);
-  --pv-line: oklch(0.89 0.012 60);
-  --pv-tile: oklch(0.995 0.004 70);
-  --pv-tile-2: oklch(0.94 0.015 60);
-  --pv-accent: oklch(0.56 0.215 18);
-  --pv-accent-2: oklch(0.74 0.15 355);
-  --pv-accent-fg: oklch(0.99 0 0);
+  --pv-bg: var(--bg);
+  --pv-fg: var(--text);
+  --pv-muted: var(--muted);
+  --pv-line: var(--border);
+  --pv-tile: var(--surface);
+  --pv-tile-2: var(--surface-2);
+  --pv-accent: var(--primary);
+  --pv-accent-2: var(--accent);
+  --pv-accent-fg: var(--primary-fg);
   --pv-display: var(--pv-stage);
   --pv-body: var(--pv-sans);
   --pv-display-weight: 750;
@@ -111,31 +111,67 @@
 .pv-mega {
   font-family: var(--pv-display), sans-serif;
   font-weight: 800;
-  font-size: clamp(5.5rem, 25vw, 19rem);
-  line-height: 0.78;
+  font-size: clamp(5rem, 22vw, 15rem);
+  line-height: 0.8;
   letter-spacing: -0.055em;
   margin-left: -0.04em;
 }
 
-/* Scrolling ticker band under the hero. */
-.pv-ticker {
-  overflow: hidden;
-  background: var(--pv-accent);
-  color: var(--pv-accent-fg);
-  font-weight: 700;
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
+.pv-floating {
+  background: color-mix(in oklch, var(--pv-bg) 72%, transparent);
+  border: 1px solid color-mix(in oklch, var(--pv-line) 70%, transparent);
+  border-radius: 999px;
+  backdrop-filter: blur(14px) saturate(1.2);
 }
-.pv-ticker-track {
+/* Quiet text link instead of a loud filled button. */
+.pv-link {
   display: inline-flex;
-  gap: 2rem;
-  padding: 0.8rem 1rem;
-  animation: pv-ticker 32s linear infinite;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--pv-line);
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  background: color-mix(in oklch, var(--pv-bg) 60%, transparent);
 }
-.pv-ticker-track > span { display: inline-flex; gap: 2rem; }
-@keyframes pv-ticker { to { transform: translateX(-50%); } }
+.pv-link:hover { border-color: var(--pv-accent); color: var(--pv-accent); }
+
+.pv-screen {
+  border-radius: calc(var(--pv-radius) + 10px);
+  background: oklch(0.18 0.01 15);
+}
+.pv-link-on-media {
+  color: white;
+  border-color: oklch(1 0 0 / 0.35);
+  background: oklch(0 0 0 / 0.3);
+  backdrop-filter: blur(8px);
+}
+.pv-link-on-media:hover { color: white; border-color: white; }
+
+.pv-glance {
+  margin-top: 1.5rem;
+  border-block: 1px solid var(--pv-line);
+}
+.pv-glance > div {
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 0.25rem;
+}
+.pv-glance > div + div { border-left: 1px solid var(--pv-line); padding-left: 1.1rem; }
+@media (max-width: 39.99rem) {
+  .pv-glance > div:nth-child(3) { border-left: 0; padding-left: 0.25rem; }
+  .pv-glance > div:nth-child(n + 3) { border-top: 1px solid var(--pv-line); }
+}
+.pv-glance dt { order: 2; }
+
+/* Cinematic keeps color for small accents only: no filled blocks. */
+.pv[data-look="cinema"] .pv-accent-tile {
+  background: var(--pv-tile-2);
+  color: var(--pv-fg);
+}
+.pv[data-look="cinema"] .pv-accent-tile .pv-display { color: var(--pv-accent); }
+.pv[data-look="cinema"] .pv-mega { color: var(--pv-fg); }
 
 /* Swipeable photocard row. */
 .pv-rail {
@@ -402,7 +438,7 @@
   from { opacity: 0; translate: 0 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pv-reveal, .pc::after, .pv-ticker-track { animation: none !important; }
+  .pv-reveal, .pc::after { animation: none !important; }
   .pc { transform: none !important; }
 }
 

@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarHeart, ChevronLeft, ChevronRight, Download, Megap
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { HeroVideo } from "@/components/hero-video";
+import { ThemePicker } from "@/components/theme-picker";
 import type { Polaroid, Post, ProfileFact } from "@/lib/types";
 
 export type TimelineItem = {
@@ -470,11 +471,13 @@ function FeaturedVideo({
   featured,
   className,
   shade,
+  controls,
   children,
 }: {
   featured: Featured;
   className: string;
   shade: string;
+  controls?: string;
   children: React.ReactNode;
 }) {
   const poster = featured?.image ? (
@@ -493,7 +496,14 @@ function FeaturedVideo({
     );
   }
   return (
-    <HeroVideo youtubeId={featured.youtubeId} title={featured.title} poster={poster} className={className} shadeClassName={shade}>
+    <HeroVideo
+      youtubeId={featured.youtubeId}
+      title={featured.title}
+      poster={poster}
+      className={className}
+      shadeClassName={shade}
+      controlClassName={controls}
+    >
       {children}
     </HeroVideo>
   );
@@ -518,66 +528,82 @@ function Cinema({
   const [days, age] = birthday?.split("|") ?? [];
   const stage = timeline.filter((i) => i.side === "stage").slice(0, 5);
   const off = timeline.filter((i) => i.side === "off").slice(0, 5);
-  const ticker = [
-    "hi elforts!",
-    days ? `${days} days to bunny's birthday` : "bunny's birthday · Apr 18",
-    `${counts.photos} photocards`,
-    `${counts.clips} clips`,
-    notice?.title,
-    "elysian fortress",
-  ].filter(Boolean) as string[];
+  const glance: [string, string][] = [
+    [days ?? "–", "days to her birthday"],
+    [String(counts.photos), "photocards"],
+    [String(counts.clips), "clips"],
+    [String(counts.posts), "posts from her"],
+  ];
 
   return (
     <>
-      <div className="absolute inset-x-0 top-0 z-20">
-        <div className="pv-container flex items-center justify-between py-5 text-white">
-          <span className="pv-wordmark">
-            elisia<span className="!text-white/80">archive</span>
-          </span>
-          <nav aria-label="Preview sections" className="hidden gap-1 text-sm sm:flex">
-            {[
-              ["#moments", "Moments"],
-              ["#stage", "On / Off stage"],
-              ["#timeline", "Timeline"],
-            ].map(([href, label]) => (
-              <a key={href} href={href} className="rounded-full px-3 py-1.5 text-white/85 hover:bg-white/15 hover:text-white">
-                {label}
-              </a>
-            ))}
-          </nav>
+      {/* Floating header in the page's own colors, so it suits every theme. */}
+      <div className="fixed inset-x-0 top-3 z-30">
+        <div className="pv-container">
+          <div className="pv-floating flex items-center justify-between gap-3 py-2 pr-2 pl-4">
+            <span className="pv-wordmark !text-2xl">elisia</span>
+            <nav aria-label="Preview sections" className="hidden gap-1 text-sm sm:flex">
+              {[
+                ["#moments", "Moments"],
+                ["#stage", "On / Off stage"],
+                ["#timeline", "Timeline"],
+              ].map(([href, label]) => (
+                <a key={href} href={href} className="pv-navlink">
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <ThemePicker />
+          </div>
         </div>
       </div>
 
-      <FeaturedVideo featured={featured} className="min-h-[100svh]" shade="bg-gradient-to-t from-black/85 via-black/15 to-black/45">
-        <div className="pv-container pb-10 text-white sm:pb-14">
-          <p className="pv-kicker !text-white/85">
-            now playing · {featured?.title ?? "elisia archive"}
-          </p>
-          <h1 className="pv-mega mt-2">Elisia</h1>
-          <div className="mt-5 flex flex-wrap items-center gap-3 sm:pr-64">
-            <p className="max-w-md text-sm text-white/80 sm:text-base">
-              The unofficial archive of Elisia Parmisano, kept by the Elysian Fortress.
+      {/* The video sits in a framed "screen" inside the page, so the page keeps
+          its theme colors and any dark video stays inside the frame. */}
+      <div className="pv-container pt-20 sm:pt-24">
+        <FeaturedVideo
+          featured={featured}
+          className="pv-screen min-h-[68svh]"
+          shade="bg-gradient-to-t from-black/70 via-black/10 to-transparent"
+        >
+          <div className="w-full p-5 text-white sm:p-8 sm:pr-64">
+            <p className="text-xs font-bold tracking-[0.16em] text-white/80 uppercase">
+              now playing · {featured?.title ?? "elisia archive"}
             </p>
             {featured && (
-              <a href={featured.url} target="_blank" rel="noopener noreferrer" className="pv-button">
-                <Play className="size-4 fill-current" /> Watch
+              <a href={featured.url} target="_blank" rel="noopener noreferrer" className="pv-link pv-link-on-media mt-4">
+                <Play className="size-4 fill-current" /> Watch on YouTube
               </a>
             )}
           </div>
-        </div>
-      </FeaturedVideo>
-
-      <div className="pv-ticker" aria-hidden>
-        <div className="pv-ticker-track">
-          {[...ticker, ...ticker].map((t, i) => (
-            <span key={i}>
-              {t} <span className="opacity-60">♡</span>
-            </span>
-          ))}
+        </FeaturedVideo>
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+          <h1 className="pv-mega">Elisia</h1>
+          <p className="pv-muted max-w-xs pb-2 text-sm sm:text-base">
+            The unofficial archive of Elisia Parmisano, kept by the Elysian Fortress.
+          </p>
         </div>
       </div>
 
-      <Moments photos={photos} rail kicker="swipe through" />
+      {/* At a glance: quiet numbers, no motion, no banner. */}
+      <section aria-label="At a glance" className="pv-container">
+        <dl className="pv-glance grid grid-cols-2 sm:grid-cols-4">
+          {glance.map(([n, label]) => (
+            <div key={label}>
+              <dt className="pv-muted order-2 text-xs">{label}</dt>
+              <dd className="pv-display text-3xl tabular-nums sm:text-4xl">{n}</dd>
+            </div>
+          ))}
+        </dl>
+        {notice && (
+          <p className="pv-muted mt-4 text-sm">
+            <span className="pv-kind">ELFORT notice</span> · {notice.title}
+          </p>
+        )}
+      </section>
+
+      {/* Home shows only the newest few; the full collection belongs on its own paged page. */}
+      <Moments photos={photos.slice(0, 12)} rail kicker={`newest ${Math.min(12, photos.length)} of ${photos.length}`} />
 
       <section id="stage" className="pv-container scroll-mt-6 pt-16">
         <div className="grid gap-4 md:grid-cols-2">
