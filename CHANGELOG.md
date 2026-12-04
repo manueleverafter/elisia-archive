@@ -4,6 +4,24 @@ What changed, and why. Newest first.
 
 ---
 
+## A redesign preview with eight layouts
+
+The site's layout came from another fan archive, and we want one of our own. Rather than change the live
+site, `/preview` shows the same real content in eight layouts, each a different structure: Bento,
+Cinematic, Profile, Index, Stories, Calendar, Deck and Chat. A switcher at the bottom flips between them.
+Colors always come from the site's theme picker, so every theme and light/dark mode can be judged in every
+layout. The page isn't linked from the site and asks search engines not to index it.
+
+The featured-clip player gained a few fixes along the way, which also help the home page:
+
+- It no longer throws an error when the page loads already scrolled down. It used to call the YouTube
+  player before the player was ready.
+- It sizes the video from its own box rather than the screen, so the clip fills any shape: a full-width
+  hero, a small card, or a tall Reel-style tile.
+- While paused it shows the clean thumbnail instead of YouTube's own title and "more videos" overlay.
+
+---
+
 ## Polaroid viewer fits landscape phones
 
 On a phone held sideways the viewer had little height, but the photo kept its own height and spilled over

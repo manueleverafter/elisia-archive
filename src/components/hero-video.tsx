@@ -49,6 +49,7 @@ function loadYouTubeApi() {
 }
 
 const PLAYING = 1;
+const PAUSED = 2;
 const noopSubscribe = () => () => {};
 
 /**
@@ -62,15 +63,26 @@ export function HeroVideo({
   title,
   poster,
   children,
+  className = "min-h-[78svh]",
+  shadeClassName = "bg-gradient-to-t from-bg via-bg/60 to-transparent",
+  controlClassName = "border-white/25 bg-black/45 text-white hover:bg-black/65",
 }: {
   youtubeId: string;
   title: string;
   poster: ReactNode;
   children: ReactNode;
+  /** Size and shape of the section; defaults to the home hero. */
+  className?: string;
+  /** Gradient laid over the video so the text stays readable. */
+  shadeClassName?: string;
+  /** Colors of the play / sound buttons. */
+  controlClassName?: string;
 }) {
   const section = useRef<HTMLElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
+  // The player object exists before its methods do; only call them once ready.
+  const ready = useRef(false);
   const userPaused = useRef(false);
   // Autoplay unless the visitor asked for less motion or is saving data.
   const autoplayOk = useSyncExternalStore(
@@ -84,6 +96,7 @@ export function HeroVideo({
   const started = autoplayOk || userStarted; // player requested
   const [visible, setVisible] = useState(false); // video frames showing
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false); // stopped by pause, not just buffering
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
@@ -112,12 +125,14 @@ export function HeroVideo({
         },
         events: {
           onReady: () => {
+            ready.current = true;
             player.current?.mute();
             player.current?.playVideo();
           },
           onStateChange: (e) => {
             const isPlaying = e.data === PLAYING;
             setPlaying(isPlaying);
+            setPaused(e.data === PAUSED);
             if (isPlaying) setVisible(true);
           },
         },
@@ -125,6 +140,7 @@ export function HeroVideo({
     });
     return () => {
       cancelled = true;
+      ready.current = false;
       player.current?.destroy();
       player.current = null;
       host.remove();
@@ -137,7 +153,7 @@ export function HeroVideo({
     if (!el) return;
     const io = new IntersectionObserver(([entry]) => {
       const p = player.current;
-      if (!p) return;
+      if (!p || !ready.current) return;
       if (!entry.isIntersecting) p.pauseVideo();
       else if (!userPaused.current) p.playVideo();
     });
@@ -151,7 +167,7 @@ export function HeroVideo({
       return;
     }
     const p = player.current;
-    if (!p) return;
+    if (!p || !ready.current) return;
     if (playing) {
       userPaused.current = true;
       p.pauseVideo();
@@ -161,6 +177,7 @@ export function HeroVideo({
     }
   };
   const restart = () => {
+    if (!ready.current) return;
     userPaused.current = false;
     player.current?.seekTo(0, true);
     player.current?.playVideo();
@@ -168,7 +185,7 @@ export function HeroVideo({
   const toggleSound = () => {
     if (!started) setStarted(true);
     const p = player.current;
-    if (!p) return;
+    if (!p || !ready.current) return;
     if (muted) {
       p.unMute();
       p.setVolume(70);
@@ -176,28 +193,30 @@ export function HeroVideo({
     setMuted(!muted);
   };
 
-  const btn =
-    "grid size-11 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:bg-black/65";
+  const btn = `grid size-11 place-items-center rounded-full border backdrop-blur transition ${controlClassName}`;
 
   return (
-    <section ref={section} className="relative isolate flex min-h-[78svh] items-end overflow-hidden">
-      <div className="absolute inset-0 -z-10">
+    <section ref={section} className={`relative isolate flex items-end overflow-hidden ${className}`}>
+      <div className="absolute inset-0 -z-10 [container-type:size]">
         {poster}
         {started && (
           <div
             aria-hidden
             className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-1000 ${
-              visible ? "opacity-100" : "opacity-0"
+              // Paused, YouTube draws its own title and buttons over the
+              // frame; show the clean poster instead while paused.
+              visible && !paused ? "opacity-100" : "opacity-0"
             }`}
           >
-            {/* Oversized and centered so the 16:9 video always covers the hero */}
+            {/* Oversized and centered so the 16:9 video always covers its box,
+                whatever the box's shape (sized from the box, not the screen). */}
             <div
               ref={mount}
-              className="absolute top-1/2 left-1/2 h-[max(100%,56.25vw)] w-[max(100%,177.78svh)] -translate-x-1/2 -translate-y-1/2 [&_iframe]:size-full"
+              className="absolute top-1/2 left-1/2 h-[max(100cqh,56.25cqw)] w-[max(100cqw,177.78cqh)] -translate-x-1/2 -translate-y-1/2 [&_iframe]:size-full"
             />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
+        <div className={`absolute inset-0 ${shadeClassName}`} />
       </div>
 
       {children}
