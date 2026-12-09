@@ -4,6 +4,15 @@ What changed, and why. Newest first.
 
 ---
 
+## Sound on no longer restarts the featured clip
+
+Turning the sound on sent the featured clip back to 0:00, and for some videos it kept restarting and
+never played. The cause was YouTube's own loop setting: it needs the video passed as a one-item playlist,
+and in playlist mode YouTube reloads the video when it is unmuted. The player now loops by itself (when
+the clip ends, it jumps back to the start), so unmuting keeps playing from the same moment.
+
+---
+
 ## A redesign preview with eight layouts
 
 The site's layout came from another fan archive, and we want one of our own. Rather than change the live

@@ -48,6 +48,7 @@ function loadYouTubeApi() {
   return apiPromise;
 }
 
+const ENDED = 0;
 const PLAYING = 1;
 const PAUSED = 2;
 const noopSubscribe = () => () => {};
@@ -115,8 +116,8 @@ export function HeroVideo({
           autoplay: 1,
           mute: 1,
           controls: 0,
-          loop: 1,
-          playlist: youtubeId,
+          // No loop/playlist: in playlist mode YouTube reloads the video from
+          // 0:00 when it's unmuted. We loop ourselves on ENDED instead.
           playsinline: 1,
           rel: 0,
           disablekb: 1,
@@ -130,6 +131,11 @@ export function HeroVideo({
             player.current?.playVideo();
           },
           onStateChange: (e) => {
+            if (e.data === ENDED) {
+              player.current?.seekTo(0, true);
+              player.current?.playVideo();
+              return;
+            }
             const isPlaying = e.data === PLAYING;
             setPlaying(isPlaying);
             setPaused(e.data === PAUSED);
